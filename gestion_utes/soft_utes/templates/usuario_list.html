@@ -132,23 +132,21 @@
           {% for p in personal %}
           <tr>
             <td>{{ p.Nombres }}</td>
-            <td>{{ p.Apellidos }}</td>
+            <td>{{ p.ApellidoPaterno }} {{ p.ApellidoMaterno }}</td>
             <td>{{ p.idArea.areaNombre }}</td>
             <td>{{ p.idCargo.Descripcion }}</td>
             <td>
               <span class="estado {% if p.user and p.user.is_active %}activo">Activo{% else %}inactivo">Inactivo{% endif %}</span>
             </td>
             <td>
-              {% if not p.user %}
               <button class="btn azul btn-asignar-usuario"
                 data-id="{{ p.idPersonal }}"
                 data-nombres="{{ p.Nombres }}"
-                data-apellidos="{{ p.Apellidos }}"
+                data-apellidos="{{ p.ApellidoPaterno }} {{ p.ApellidoMaterno }}"
                 data-correo="{{ p.Correo }}"
-              >👤 Asignar Usuario</button>
-              {% else %}
-              <span style="color: gray;">Ya asignado</span>
-              {% endif %}
+                data-username="{% if p.user %}{{ p.user.username }}{% endif %}"
+                data-has-user="{% if p.user %}1{% else %}0{% endif %}"
+              >👤 {% if p.user %}Editar Usuario{% else %}Asignar Usuario{% endif %}</button>
             </td>
           </tr>
           {% empty %}
@@ -173,6 +171,7 @@
     <form method="POST" action="{% url 'asignar_usuario' %}">
       {% csrf_token %}
       <input type="hidden" name="idPersonal" id="modalIdPersonal">
+      <input type="hidden" name="modo" id="modalModo" value="crear">
       <div class="form-row">
         <label>Nombres:</label>
         <input type="text" id="modalNombres" readonly>
@@ -183,9 +182,10 @@
       </div>
       <div class="form-row">
         <label>Usuario:</label>
-        <input type="text" name="username" required>
+        <input type="text" name="username" id="modalUsername" required>
         <label>Contraseña:</label>
-        <input type="password" name="password" required>
+        <input type="password" name="password" id="modalPassword" required>
+        <small id="modalHint" style="color:#4b5563;display:block;margin-top:4px;">Se creará un nuevo usuario.</small>
       </div>
       <div class="form-row">
         <button type="submit" class="btn-guardar">Guardar Usuario</button>
@@ -273,6 +273,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Modal funcionalidad
   const modal = document.getElementById("modalAsignarUsuario");
   const cerrarModal = document.getElementById("cerrarModal");
+  const modalModo = document.getElementById("modalModo");
+  const modalUsername = document.getElementById("modalUsername");
+  const modalPassword = document.getElementById("modalPassword");
+  const modalHint = document.getElementById("modalHint");
 
   document.querySelectorAll(".btn-asignar-usuario").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -280,7 +284,16 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("modalNombres").value = btn.dataset.nombres;
       document.getElementById("modalApellidos").value = btn.dataset.apellidos;
       document.getElementById("modalCorreo").value = btn.dataset.correo;
-      modal.style.display = "block";
+      modalUsername.value = btn.dataset.username || '';
+      modalPassword.value = '';
+
+      const esEdicion = btn.dataset.hasUser === "1";
+      modalModo.value = esEdicion ? "editar" : "crear";
+      modalPassword.required = true;
+      modalHint.textContent = esEdicion
+        ? "Actualizará las credenciales del usuario existente."
+        : "Se creará un nuevo usuario.";
+    modal.style.display = "block";
     });
   });
 

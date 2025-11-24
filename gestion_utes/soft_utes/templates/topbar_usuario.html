@@ -1,4 +1,4 @@
-{% load static %}
+{% load static custom_filters %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -10,32 +10,24 @@
   <link rel="stylesheet" href="{% static 'topb.css' %}">
 </head>
 <body>
-  <!-- Topbar Corporativo - Versión CSS puro -->
-    <header class="topbar">
-    <!-- Contenedor izquierdo (logo y título) -->
-      <div class="topbar-brand-container">
-          <img src="{% static 'icons/logo_utes.jpg' %}" alt="Logo" class="topbar-logo">
-          <div class="topbar-texts">
-              <span class="topbar-title">Sistema OGI</span>
-              <span class="topbar-subtitle">Inventario de Almacén</span>
-          </div>
-      </div>
-
+  <header class="topbar">
     
-    <!-- Toggler para móvil -->
-    <button class="topbar-toggler" id="mobileToggler">
+    <button class="topbar-toggler" id="mobileToggler" aria-label="Menú">
         <i class="fas fa-bars"></i>
     </button>
     
-    <!-- Contenedor derecho (elementos de usuario) -->
     <div class="topbar-user-container" id="userContainer">
         <div class="user-info">
-        <span class="user-name">Usuario</span>
-        <span class="user-role">Gestor</span>
+        <span class="user-avatar-circle">
+            <i class="fas fa-user"></i>
+        </span>
+        <span class="user-name">
+            {% saludo_usuario request.user %}
+        </span>
         </div>
         
         <div class="user-dropdown">
-        <button class="user-avatar" id="userDropdown">
+        <button class="user-avatar" id="userDropdown" aria-label="Opciones de usuario">
             <i class="fas fa-user-circle"></i>
         </button>
         <ul class="dropdown-menu">
@@ -46,8 +38,7 @@
     </div>
     </header>
 
-  <!-- Resto de tu contenido aquí -->
   
-  <script src="{% static 'topbar.js' %}"></script>
+  <script src="{% static 'js/topbar.js' %}"></script>
 </body>
 </html>

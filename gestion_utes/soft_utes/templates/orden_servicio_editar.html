@@ -1,0 +1,990 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/orden-edit-modern.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<div class="order-wizard recepcion-container">
+  <div class="recepcion-header order-wizard__header">
+    <div class="order-wizard__title">
+      <span class="modern-badge modern-badge--edit">
+        <i class="fas fa-sliders-h"></i> Gestionar orden
+      </span>
+      <h1>{{ orden.codigoOrden }}</h1>
+      <p>Actualiza la orden en pasos guiados.</p>
+    </div>
+    <div class="order-wizard__meta">
+      <span class="order-chip">
+        <i class="fas fa-clock"></i> Última actualización: {{ orden.fechaActualizacion|date:"d/m/Y H:i" }}
+      </span>
+      <a href="{% url 'detalle_orden_servicio' orden.idOrdenServicio %}" class="order-link">
+        <i class="fas fa-eye"></i> Ver detalle
+      </a>
+    </div>
+  </div>
+
+  <form method="post" id="ordenEditForm">
+    {% csrf_token %}
+
+    <div class="tabs-container">
+      <ul class="tabs-nav">
+        <li class="tab-item"><a href="#" class="tab-link active" data-tab="general">General</a></li>
+        <li class="tab-item"><a href="#" class="tab-link" data-tab="equipos">Equipos y tratamientos</a></li>
+        <li class="tab-item"><a href="#" class="tab-link" data-tab="resumen">Resumen</a></li>
+      </ul>
+    </div>
+
+    <!-- TAB 1 -->
+    <div id="tab-general" class="tab-content active">
+      <div class="form-section">
+        <div class="modern-card">
+          <h2 class="modern-card__title">
+            <i class="fas fa-comment-dots"></i>
+            Observaciones generales
+          </h2>
+          <div class="modern-form-group">
+            <label for="observaciones" class="modern-label">
+              <i class="fas fa-file-alt"></i> Notas de seguimiento
+            </label>
+            <textarea name="observaciones" id="observaciones" class="modern-textarea" rows="4" placeholder="Agregar notas generales que aplican a toda la orden...">{{ orden.observaciones|default_if_none:'' }}</textarea>
+            <p class="modern-hint">
+              <i class="fas fa-info-circle"></i>
+              Comentarios adicionales sobre toda la orden
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-navigation">
+        <button type="button" class="btn-nav btn-next" onclick="nextTab('equipos')">
+          Siguiente <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div id="tab-equipos" class="tab-content">
+      <div class="form-section">
+        <div class="modern-card">
+          <h2 class="modern-card__title">
+            <i class="fas fa-laptop"></i>
+            Equipos y tratamientos
+          </h2>
+
+          {% for detalle in orden.detalles.all %}
+          <div class="modern-equipment" data-detalle="{{ detalle.idDetalleOrden }}" data-equipo="{{ detalle.idEquipoInformatico.nombreEquipoInformatico|default:'Equipo'|escape }}">
+            <div class="modern-equipment__header">
+              <div class="modern-equipment__icon">
+                <i class="fas fa-desktop"></i>
+              </div>
+              <div class="modern-equipment__info">
+                <h3 class="modern-equipment__title">{{ detalle.idEquipoInformatico.nombreEquipoInformatico }}</h3>
+                <p class="modern-equipment__meta">{{ detalle.idEquipoInformatico.idTipoEquipo.nombre }}</p>
+              </div>
+            </div>
+
+            <div class="modern-tags">
+              {% if detalle.idEquipoInformatico.idModelo %}
+              <span class="modern-tag"><strong>Marca:</strong> {{ detalle.idEquipoInformatico.idModelo.idMarca.nombreMarca }}</span>
+              <span class="modern-tag"><strong>Modelo:</strong> {{ detalle.idEquipoInformatico.idModelo.nombreModelo }}</span>
+              {% endif %}
+              {% if detalle.idEquipoInformatico.codigoPatrimonial %}
+              <span class="modern-tag"><strong>Patrimonio:</strong> {{ detalle.idEquipoInformatico.codigoPatrimonial }}</span>
+              {% endif %}
+              {% if detalle.idEquipoInformatico.numeroSerie %}
+              <span class="modern-tag"><strong>Serie:</strong> {{ detalle.idEquipoInformatico.numeroSerie }}</span>
+              {% endif %}
+            </div>
+
+            <div class="modern-form-group">
+              <label for="detalle_{{ detalle.idDetalleOrden }}_estado" class="modern-label">
+                <i class="fas fa-toggle-on"></i> Estado del equipo
+              </label>
+              <select name="detalle_{{ detalle.idDetalleOrden }}_estado" id="detalle_{{ detalle.idDetalleOrden }}_estado" class="modern-select estado-equipo" data-detalle="{{ detalle.idDetalleOrden }}">
+                <option value="" {% if not detalle.idEstadoDeServicio %}selected{% endif %}>Sin estado asignado</option>
+                {% for estado in estados %}
+                <option value="{{ estado.idEstadoDeServicio }}" data-nombre="{{ estado.nombreEstadoDeServicio|lower }}" {% if detalle.idEstadoDeServicio and estado.idEstadoDeServicio == detalle.idEstadoDeServicio.idEstadoDeServicio %}selected{% endif %}>
+                  {{ estado.get_nombreEstadoDeServicio_display }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="modern-form-group">
+              <label for="detalle_{{ detalle.idDetalleOrden }}_comentario_estado" class="modern-label">
+                <i class="fas fa-comment-dots"></i> Comentario del estado
+              </label>
+              <textarea id="detalle_{{ detalle.idDetalleOrden }}_comentario_estado" name="detalle_{{ detalle.idDetalleOrden }}_comentario_estado" class="modern-textarea" rows="3" placeholder="Describe brevemente la situación actual del equipo o notas relevantes sobre este estado.">{{ detalle.comentarioEstado|default_if_none:'' }}</textarea>
+            </div>
+
+            <div class="catalogo-box">
+            <div class="catalogo-box__header">
+                <i class="fas fa-layer-group"></i> Tratamiento del equipo
+              </div>
+              <div class="catalogo-stack">
+                <div class="catalogo-field" data-kind="diag">
+                  <div class="catalogo-field__header">
+                    <div>
+                      <label class="modern-label">
+                        <i class="fas fa-stethoscope"></i> Diagnóstico técnico
+                      </label>
+                      <p>Selecciona o agrega el diagnóstico asociado a las incidencias reportadas.</p>
+                    </div>
+                    <div class="catalogo-field__actions">
+                      <button type="button" class="modern-button modern-button--ghost modern-button--sm" onclick="openTratamientoModal('diag', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-search"></i> Buscar
+                      </button>
+                      <button type="button" class="modern-button modern-button--primary modern-button--sm" onclick="openNuevoTratamientoModal('diag', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-plus"></i> Nuevo
+                      </button>
+                    </div>
+                  </div>
+                  <div class="catalogo-field__control">
+                    <input type="text" readonly class="modern-input" id="diag_display_{{ detalle.idDetalleOrden }}" value="{{ detalle.diagnostico|default_if_none:'' }}">
+                  </div>
+                </div>
+
+                <div class="catalogo-field" data-kind="sol">
+                  <div class="catalogo-field__header">
+                    <div>
+                      <label class="modern-label">
+                        <i class="fas fa-wrench"></i> Solución aplicada
+                      </label>
+                      <p>Disponible solo cuando se ha definido el diagnóstico.</p>
+                    </div>
+                    <div class="catalogo-field__actions">
+                      <button type="button" class="modern-button modern-button--ghost modern-button--sm" onclick="openTratamientoModal('sol', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-search"></i> Buscar
+                      </button>
+                      <button type="button" class="modern-button modern-button--primary modern-button--sm" onclick="openNuevoTratamientoModal('sol', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-plus"></i> Nuevo
+                      </button>
+                    </div>
+                  </div>
+                  <div class="catalogo-field__control">
+                    <input type="text" readonly class="modern-input" id="sol_display_{{ detalle.idDetalleOrden }}" value="{{ detalle.solucion|default_if_none:'' }}">
+                  </div>
+                </div>
+
+                <div class="catalogo-field" data-kind="rec">
+                  <div class="catalogo-field__header">
+                    <div>
+                      <label class="modern-label">
+                        <i class="fas fa-lightbulb"></i> Recomendaciones
+                      </label>
+                      <p>Se habilita luego de seleccionar la solución aplicada.</p>
+                    </div>
+                    <div class="catalogo-field__actions">
+                      <button type="button" class="modern-button modern-button--ghost modern-button--sm" onclick="openTratamientoModal('rec', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-search"></i> Buscar
+                      </button>
+                      <button type="button" class="modern-button modern-button--primary modern-button--sm" onclick="openNuevoTratamientoModal('rec', {{ detalle.idDetalleOrden }})">
+                        <i class="fas fa-plus"></i> Nuevo
+                      </button>
+                    </div>
+                  </div>
+                  <div class="catalogo-field__control">
+                    <input type="text" readonly class="modern-input" id="rec_display_{{ detalle.idDetalleOrden }}" value="{{ detalle.recomendacion|default_if_none:'' }}">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% with es_mismo=detalle.mismo_personal_retorno|default_if_none:True %}
+            <div class="devolucion-box" id="devolucion-box-{{ detalle.idDetalleOrden }}" data-detalle="{{ detalle.idDetalleOrden }}" style="display:none;">
+              <div class="devolucion-question">
+                <span>¿El mismo personal que trajo el equipo se llevará el equipo?</span>
+                <div class="devolucion-radios">
+                  <label><input type="radio" name="detalle_{{ detalle.idDetalleOrden }}_mismo_personal" value="si" {% if es_mismo %}checked{% endif %}> Sí</label>
+                  <label><input type="radio" name="detalle_{{ detalle.idDetalleOrden }}_mismo_personal" value="no" {% if not es_mismo %}checked{% endif %}> No</label>
+                </div>
+              </div>
+              <div class="devolucion-selector" id="devolucion-selector-{{ detalle.idDetalleOrden }}" style="{% if es_mismo %}display:none;{% else %}display:block;{% endif %}">
+                <label class="modern-label">Personal que retirará el equipo</label>
+                <div class="select-row">
+                  <input type="text" readonly class="modern-input" id="retorno_display_{{ detalle.idDetalleOrden }}" placeholder="Seleccione personal" value="{% if detalle.idPersonalRetorno %}{{ detalle.idPersonalRetorno.nombres_completos }} ({{ detalle.idPersonalRetorno.dni }}){% endif %}">
+                  <input type="hidden" name="detalle_{{ detalle.idDetalleOrden }}_personal_retorno" id="retorno_hidden_{{ detalle.idDetalleOrden }}" value="{% if detalle.idPersonalRetorno %}{{ detalle.idPersonalRetorno.idPersonal }}{% endif %}">
+                  <button type="button" class="modern-button modern-button--secondary modern-button--sm abrir-modal-personal" data-detalle="{{ detalle.idDetalleOrden }}">
+                    Buscar
+                  </button>
+                </div>
+                <p class="modern-hint"><i class="fas fa-info-circle"></i> Use el buscador para elegir quién se llevará el equipo.</p>
+              </div>
+            </div>
+            {% endwith %}
+
+            <input type="hidden" name="detalle_{{ detalle.idDetalleOrden }}_diagnostico" id="diag_hidden_{{ detalle.idDetalleOrden }}" value="{{ detalle.diagnostico|default_if_none:'' }}">
+            <input type="hidden" name="detalle_{{ detalle.idDetalleOrden }}_solucion" id="sol_hidden_{{ detalle.idDetalleOrden }}" value="{{ detalle.solucion|default_if_none:'' }}">
+            <input type="hidden" name="detalle_{{ detalle.idDetalleOrden }}_recomendacion" id="rec_hidden_{{ detalle.idDetalleOrden }}" value="{{ detalle.recomendacion|default_if_none:'' }}">
+          </div>
+          {% empty %}
+          <div class="modern-empty">
+            <div class="modern-empty__icon">
+              <i class="fas fa-box-open"></i>
+            </div>
+            <p>No hay equipos asociados a esta orden</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="tab-navigation">
+        <button type="button" class="btn-nav btn-prev" onclick="prevTab('general')">
+          <i class="fas fa-arrow-left"></i> Anterior
+        </button>
+        <button type="button" class="btn-nav btn-next" onclick="nextTab('resumen')">
+          Siguiente <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div id="tab-resumen" class="tab-content">
+      <div class="form-section">
+        <div class="modern-card">
+          <h2 class="modern-card__title">
+            <i class="fas fa-clipboard-list"></i>
+            Resumen de la orden
+          </h2>
+          <div class="modern-grid">
+            <div class="info-card">
+              <h4>Observación general</h4>
+              <p id="resumen-observaciones">{{ orden.observaciones|default:"Sin observaciones" }}</p>
+            </div>
+            {% for detalle in orden.detalles.all %}
+            <div class="info-card">
+              <h4>{{ detalle.idEquipoInformatico.nombreEquipoInformatico }}</h4>
+              <p><strong>Estado:</strong> <span id="resumen-estado-{{ detalle.idDetalleOrden }}">{% if detalle.idEstadoDeServicio %}{{ detalle.idEstadoDeServicio.get_nombreEstadoDeServicio_display }}{% else %}Sin estado{% endif %}</span></p>
+              <p><strong>Comentario:</strong> <span id="resumen-comentario-{{ detalle.idDetalleOrden }}">{{ detalle.comentarioEstado|default:"-" }}</span></p>
+              <p><strong>Diagnóstico:</strong> <span id="resumen-diag-{{ detalle.idDetalleOrden }}">{{ detalle.diagnostico|default:"-" }}</span></p>
+              <p><strong>Solución:</strong> <span id="resumen-sol-{{ detalle.idDetalleOrden }}">{{ detalle.solucion|default:"-" }}</span></p>
+              <p><strong>Recomendación:</strong> <span id="resumen-rec-{{ detalle.idDetalleOrden }}">{{ detalle.recomendacion|default:"-" }}</span></p>
+              <p><strong>Retiro:</strong> <span id="resumen-retorno-{{ detalle.idDetalleOrden }}">Mismo personal</span></p>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="tab-navigation tab-navigation--between">
+            <button type="button" class="btn-nav btn-prev" onclick="prevTab('equipos')">
+              <i class="fas fa-arrow-left"></i> Anterior
+            </button>
+            <div class="tab-actions">
+              <a href="{% url 'detalle_orden_servicio' orden.idOrdenServicio %}" class="btn-nav btn-prev">
+                <i class="fas fa-times"></i> Cancelar
+              </a>
+              <button type="submit" class="btn-nav btn-submit">
+                <i class="fas fa-save"></i> Guardar cambios
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  window.__DIAG_CATALOG = {{ diag_catalogo_json|safe }};
+  window.__SOL_CATALOG = {{ sol_catalogo_json|safe }};
+  window.__REC_CATALOG = {{ rec_catalogo_json|safe }};
+  window.__PERSONAL_JSON = {{ personal_json|safe }};
+  window.__DETALLE_INCIDENCIAS = {{ detalle_incidencias_json|safe }};
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabLinks = Array.from(document.querySelectorAll('.tab-link'));
+    const tabContents = Array.from(document.querySelectorAll('.tab-content'));
+    let currentTab = 'general';
+    const visited = new Set(['general']);
+
+    function updateTabs() {
+      tabLinks.forEach(link => {
+        const tabName = link.dataset.tab;
+        const isActive = tabName === currentTab;
+        const canShowCompleted = tabName !== 'resumen';
+        link.classList.toggle('active', isActive);
+        if (canShowCompleted) {
+          link.classList.toggle('completed', visited.has(tabName) && !isActive);
+        } else {
+          link.classList.remove('completed');
+        }
+      });
+      tabContents.forEach(content => {
+        content.classList.toggle('active', content.id === `tab-${currentTab}`);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToTab(tab) {
+      if (!tab) return;
+      visited.add(currentTab);
+      currentTab = tab;
+      visited.add(tab);
+      if (tab === 'resumen') {
+        updateResumenGeneral();
+        detalleIds.forEach(updateResumenDetalle);
+      }
+      updateTabs();
+    }
+
+    window.nextTab = goToTab;
+    window.prevTab = goToTab;
+    window.showTab = goToTab;
+
+    tabLinks.forEach(link => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        goToTab(link.dataset.tab);
+      });
+    });
+
+    // Manejo de estado "devuelto"
+    const estadoSelects = document.querySelectorAll('.estado-equipo');
+    const DEVUELTO = 'devuelto';
+
+    function toggleDevolucion(detalleId, shouldShow) {
+      const box = document.getElementById(`devolucion-box-${detalleId}`);
+      if (!box) return;
+      box.style.display = shouldShow ? 'block' : 'none';
+      const selector = document.getElementById(`devolucion-selector-${detalleId}`);
+      if (selector) {
+        if (!shouldShow) {
+          selector.style.display = 'none';
+        } else {
+          const radioNo = box.querySelector('input[name="detalle_' + detalleId + '_mismo_personal"][value="no"]');
+          selector.style.display = radioNo && radioNo.checked ? 'block' : 'none';
+        }
+      }
+    }
+
+    estadoSelects.forEach(select => {
+      const detalleId = select.dataset.detalle;
+      const update = () => {
+        const option = select.selectedOptions[0];
+        const nombre = (option?.dataset?.nombre || '').toLowerCase();
+        const esDevuelto = nombre === DEVUELTO;
+        toggleDevolucion(detalleId, esDevuelto);
+        if (!esDevuelto) {
+          const radioSi = document.querySelector(`input[name="detalle_${detalleId}_mismo_personal"][value="si"]`);
+          const radioNo = document.querySelector(`input[name="detalle_${detalleId}_mismo_personal"][value="no"]`);
+          const display = document.getElementById(`retorno_display_${detalleId}`);
+          const hidden = document.getElementById(`retorno_hidden_${detalleId}`);
+          if (radioSi) radioSi.checked = true;
+          if (radioNo) radioNo.checked = false;
+          if (display) display.value = '';
+          if (hidden) hidden.value = '';
+        }
+        updateResumenDetalle(detalleId);
+      };
+      select.addEventListener('change', update);
+      update();
+    });
+
+    // Radios para mostrar selector de personal
+    document.querySelectorAll('.devolucion-box').forEach(box => {
+      const detalleId = box.dataset.detalle;
+      const radios = box.querySelectorAll('input[name="detalle_' + detalleId + '_mismo_personal"]');
+      const selector = document.getElementById(`devolucion-selector-${detalleId}`);
+      radios.forEach(r => {
+        r.addEventListener('change', () => {
+          if (r.value === 'no' && r.checked) {
+            selector.style.display = 'block';
+          } else if (r.value === 'si' && r.checked) {
+            selector.style.display = 'none';
+            const display = document.getElementById(`retorno_display_${detalleId}`);
+            const hidden = document.getElementById(`retorno_hidden_${detalleId}`);
+            if (display) display.value = '';
+            if (hidden) hidden.value = '';
+          }
+          updateResumenDetalle(detalleId);
+        });
+      });
+    });
+
+    // Actualizar resumen al elegir retorno en modal
+    document.querySelectorAll('[id^="retorno_display_"]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const id = inp.id.split('_').pop();
+        updateResumenDetalle(id);
+      });
+    });
+
+    // Modal de personal
+    const personalData = window.__PERSONAL_JSON || [];
+    let modalDetalleId = null;
+    const modal = document.getElementById('modalPersonal');
+    const modalLista = document.getElementById('modalPersonalLista');
+    const modalBuscar = document.getElementById('modalPersonalBuscar');
+
+    function renderPersonal(filtro = '') {
+      if (!modalLista) return;
+      const term = filtro.trim().toLowerCase();
+      const filtrados = personalData.filter(p =>
+        p.dni.toLowerCase().includes(term) ||
+        (p.nombre || '').toLowerCase().includes(term) ||
+        (p.area || '').toLowerCase().includes(term) ||
+        (p.cargo || '').toLowerCase().includes(term)
+      );
+      modalLista.innerHTML = '';
+      if (!filtrados.length) {
+        modalLista.innerHTML = '<div class="modal-item">Sin resultados</div>';
+        return;
+      }
+      filtrados.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'modal-item';
+        item.innerHTML = `<strong>${p.nombre}</strong><br><small>DNI: ${p.dni}</small><br><small>${p.cargo || ''} - ${p.area || ''}</small>`;
+    item.addEventListener('click', () => {
+      const display = document.getElementById(`retorno_display_${modalDetalleId}`);
+      const hidden = document.getElementById(`retorno_hidden_${modalDetalleId}`);
+      if (display) display.value = `${p.nombre} (${p.dni})`;
+      if (hidden) hidden.value = p.id;
+      closePersonalModal();
+      updateResumenDetalle(modalDetalleId);
+    });
+        modalLista.appendChild(item);
+      });
+    }
+
+    function openPersonalModal(detalleId) {
+      modalDetalleId = detalleId;
+      if (modal) modal.style.display = 'flex';
+      renderPersonal('');
+      if (modalBuscar) {
+        modalBuscar.value = '';
+        modalBuscar.focus();
+      }
+    }
+
+    function closePersonalModal() {
+      if (modal) modal.style.display = 'none';
+      modalDetalleId = null;
+    }
+
+    document.querySelectorAll('.abrir-modal-personal').forEach(btn => {
+      btn.addEventListener('click', () => openPersonalModal(btn.dataset.detalle));
+    });
+
+    modalBuscar?.addEventListener('input', (e) => renderPersonal(e.target.value));
+    modal?.addEventListener('click', (e) => {
+      if (e.target.id === 'modalPersonal') closePersonalModal();
+    });
+    document.getElementById('modalPersonalCerrar')?.addEventListener('click', closePersonalModal);
+
+    // Resumen dinámico
+    function updateResumenGeneral() {
+      const obs = document.getElementById('observaciones')?.value || 'Sin observaciones';
+      const target = document.getElementById('resumen-observaciones');
+      if (target) target.textContent = obs.trim() || 'Sin observaciones';
+    }
+
+    function updateResumenDetalle(detalleId) {
+      const estadoSel = document.getElementById(`detalle_${detalleId}_estado`);
+      const comentario = document.getElementById(`detalle_${detalleId}_comentario_estado`);
+      const diag = document.getElementById(`diag_display_${detalleId}`);
+      const sol = document.getElementById(`sol_display_${detalleId}`);
+      const rec = document.getElementById(`rec_display_${detalleId}`);
+      const radioSi = document.querySelector(`input[name="detalle_${detalleId}_mismo_personal"][value="si"]`);
+      const radioNo = document.querySelector(`input[name="detalle_${detalleId}_mismo_personal"][value="no"]`);
+      const retornoDisplay = document.getElementById(`retorno_display_${detalleId}`);
+
+      const estadoTxt = estadoSel && estadoSel.selectedOptions.length
+        ? estadoSel.selectedOptions[0].textContent.trim()
+        : 'Sin estado';
+
+      const setText = (id, val, emptyText='-') => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = (val && val.trim()) ? val.trim() : emptyText;
+      };
+
+      setText(`resumen-estado-${detalleId}`, estadoTxt, 'Sin estado');
+      setText(`resumen-comentario-${detalleId}`, comentario?.value || '', '-');
+      setText(`resumen-diag-${detalleId}`, diag?.value || '', '-');
+      setText(`resumen-sol-${detalleId}`, sol?.value || '', '-');
+      setText(`resumen-rec-${detalleId}`, rec?.value || '', '-');
+      const retornoTxt = radioNo && radioNo.checked
+        ? (retornoDisplay?.value?.trim() || 'Personal por definir')
+        : 'Mismo personal';
+      setText(`resumen-retorno-${detalleId}`, retornoTxt, 'Mismo personal');
+    }
+
+    window.updateResumenDetalle = updateResumenDetalle;
+
+    // Listeners de resumen
+    document.getElementById('observaciones')?.addEventListener('input', updateResumenGeneral);
+
+    const detalleIds = Array.from(document.querySelectorAll('.estado-equipo')).map(el => el.dataset.detalle);
+    detalleIds.forEach(id => {
+      document.getElementById(`detalle_${id}_estado`)?.addEventListener('change', () => updateResumenDetalle(id));
+      document.getElementById(`detalle_${id}_comentario_estado`)?.addEventListener('input', () => updateResumenDetalle(id));
+      document.getElementById(`diag_display_${id}`)?.addEventListener('input', () => updateResumenDetalle(id));
+      document.getElementById(`sol_display_${id}`)?.addEventListener('input', () => updateResumenDetalle(id));
+      document.getElementById(`rec_display_${id}`)?.addEventListener('input', () => updateResumenDetalle(id));
+    });
+
+    updateResumenGeneral();
+    detalleIds.forEach(updateResumenDetalle);
+    // Refrescar resumen periódicamente para todos los equipos (incluye cambios de modales)
+    setInterval(() => {
+      updateResumenGeneral();
+      detalleIds.forEach(updateResumenDetalle);
+    }, 800);
+
+    updateTabs();
+  });
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const diagCatalog = Array.isArray(window.__DIAG_CATALOG) ? window.__DIAG_CATALOG : [];
+    const solCatalog = Array.isArray(window.__SOL_CATALOG) ? window.__SOL_CATALOG : [];
+    const recCatalog = Array.isArray(window.__REC_CATALOG) ? window.__REC_CATALOG : [];
+    const detalleIncidenciasMap = window.__DETALLE_INCIDENCIAS || {};
+    const diagByName = new Map(diagCatalog.map(item => [item.nombre, item]));
+    const diagById = new Map(diagCatalog.map(item => [item.idDiagnosticoCatalogo, item]));
+    const solByName = new Map(solCatalog.map(item => [item.nombre, item]));
+    const solById = new Map(solCatalog.map(item => [item.idSolucionCatalogo, item]));
+    const recByName = new Map(recCatalog.map(item => [item.nombre, item]));
+    const modal = document.getElementById('tratamientoModal');
+    const modalTitle = document.getElementById('modalTitulo');
+    const modalList = document.getElementById('modalLista');
+    const modalSearch = document.getElementById('modalBuscar');
+    const modalState = { kind: null, detalleId: null, baseItems: [], emptyReason: '', filterContext: '' };
+    const nuevoModal = document.getElementById('nuevoTratamientoModal');
+    const nuevoModalTitle = document.getElementById('nuevoModalTitulo');
+    const nuevoModalSubtitulo = document.getElementById('nuevoModalSubtitulo');
+    const nuevoModalContext = document.getElementById('nuevoModalContext');
+    const nuevoModalInput = document.getElementById('nuevoModalInput');
+    const nuevoModalHint = document.getElementById('nuevoModalHint');
+    const nuevoModalGuardar = document.getElementById('nuevoModalGuardar');
+    const modalNuevoState = { kind: null, detalleId: null };
+
+    const normalize = text => (text || '')
+      .toString()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    const getEquipoNombre = (detalleId) => {
+      const wrapper = document.querySelector(`.modern-equipment[data-detalle="${detalleId}"]`);
+      return wrapper?.dataset?.equipo || '';
+    };
+
+    const getIncidenciaData = (detalleId) => {
+      const key = String(detalleId || '');
+      const raw = detalleIncidenciasMap[key] || detalleIncidenciasMap[detalleId] || {};
+      const ids = Array.isArray(raw.ids) ? raw.ids.filter(Boolean) : [];
+      const labels = Array.isArray(raw.labels) ? raw.labels.filter(Boolean) : [];
+      return { ids, labels };
+    };
+
+    const getDiagIdFromDetalle = (detalleId) => {
+      const display = document.getElementById(`diag_hidden_${detalleId}`);
+      const value = display ? display.value.trim() : '';
+      const diag = diagByName.get(value);
+      return diag ? diag.idDiagnosticoCatalogo : null;
+    };
+
+    const getSolIdFromDetalle = (detalleId) => {
+      const display = document.getElementById(`sol_hidden_${detalleId}`);
+      const value = display ? display.value.trim() : '';
+      const sol = solByName.get(value);
+      return sol ? sol.idSolucionCatalogo : null;
+    };
+
+    const getFieldValue = (kind, detalleId) => (document.getElementById(`${kind}_hidden_${detalleId}`)?.value || '').trim();
+
+    const setFieldValue = (kind, detalleId, value) => {
+      const input = document.getElementById(`${kind}_display_${detalleId}`);
+      const hidden = document.getElementById(`${kind}_hidden_${detalleId}`);
+      const safeValue = value || '';
+      if (input) {
+        input.value = safeValue;
+        if (safeValue) {
+          input.setAttribute('value', safeValue);
+          input.classList.add('has-value');
+        } else {
+          input.removeAttribute('value');
+          input.classList.remove('has-value');
+        }
+      }
+      if (hidden) hidden.value = safeValue;
+    };
+
+    const clearField = (prefix, detalleId) => {
+      setFieldValue(prefix, detalleId, '');
+    };
+
+    const notifyResumen = (detalleId) => {
+      if (typeof window.updateResumenDetalle === 'function') {
+        window.updateResumenDetalle(detalleId);
+      }
+    };
+
+    const applyTratamientoValue = (kind, detalleId, value) => {
+      setFieldValue(kind, detalleId, value);
+      if (kind === 'diag') {
+        clearField('sol', detalleId);
+        clearField('rec', detalleId);
+      } else if (kind === 'sol') {
+        clearField('rec', detalleId);
+      }
+      notifyResumen(detalleId);
+    };
+
+    function buildItems(kind, detalleId) {
+      if (kind === 'diag') {
+        const { ids, labels } = getIncidenciaData(detalleId);
+        let filtered = diagCatalog;
+        let emptyReason = '';
+        let filterContext = '';
+        if (ids.length) {
+          const idsSet = new Set(ids.map(Number));
+          filtered = diagCatalog.filter(item => {
+            if (!item.incidencia_id) return true;
+            return idsSet.has(Number(item.incidencia_id));
+          });
+          filterContext = labels.length ? `Incidencias registradas: ${labels.join(', ')}` : '';
+          if (!filtered.length) {
+            emptyReason = 'No hay diagnósticos activos para las incidencias registradas en este equipo.';
+          }
+        } else if (!diagCatalog.length) {
+          emptyReason = 'No hay diagnósticos activos en el catálogo.';
+        }
+        return {
+          list: filtered.map(item => ({
+            id: item.idDiagnosticoCatalogo,
+            nombre: item.nombre,
+            meta: item.incidencia_nombre || '',
+          })),
+          emptyReason,
+          filterContext
+        };
+      }
+      if (kind === 'sol') {
+        const diagId = getDiagIdFromDetalle(detalleId);
+        const filtered = solCatalog.filter(item => !diagId || item.diagnostico_id === diagId);
+        return {
+          list: filtered.map(item => ({
+            id: item.idSolucionCatalogo,
+            nombre: item.nombre,
+            meta: (diagById.get(item.diagnostico_id)?.nombre) || '',
+          })),
+          emptyReason: filtered.length ? '' : 'No hay soluciones registradas para el diagnóstico seleccionado.',
+          filterContext: ''
+        };
+      }
+      if (kind === 'rec') {
+        const solId = getSolIdFromDetalle(detalleId);
+        const filtered = recCatalog.filter(item => !solId || item.solucion_id === solId);
+        return {
+          list: filtered.map(item => ({
+            id: item.idRecomendacionCatalogo,
+            nombre: item.nombre,
+            meta: (solById.get(item.solucion_id)?.nombre) || '',
+          })),
+          emptyReason: filtered.length ? '' : 'No hay recomendaciones registradas para la solución seleccionada.',
+          filterContext: ''
+        };
+      }
+      return { list: [], emptyReason: '', filterContext: '' };
+    }
+
+    function renderEmpty(message, hint) {
+      if (!modalList) return;
+      modalList.innerHTML = '';
+      const empty = document.createElement('div');
+      empty.className = 'modal-item';
+      empty.innerHTML = `<strong>${message}</strong>${hint ? `<br><small>${hint}</small>` : ''}`;
+      modalList.appendChild(empty);
+    }
+
+    function renderList(items, opts = {}) {
+      if (!modalList) return;
+      const searching = Boolean(opts.searching);
+      if (!items.length) {
+        if (searching) {
+          renderEmpty('Sin resultados', 'Intente con otro término.');
+          return;
+        }
+        renderEmpty(
+          modalState.emptyReason || 'No hay registros disponibles para esta selección.',
+          modalState.filterContext
+        );
+        return;
+      }
+      modalList.innerHTML = '';
+      const currentValue = modalState.kind
+        ? (document.getElementById(`${modalState.kind}_hidden_${modalState.detalleId}`)?.value || '').trim()
+        : '';
+      items.forEach(item => {
+        const element = document.createElement('div');
+        element.className = 'modal-item';
+        element.innerHTML = `<strong>${item.nombre}</strong>${item.meta ? `<br><small>${item.meta}</small>` : ''}`;
+        if (currentValue && currentValue === item.nombre) {
+          element.classList.add('selected');
+        }
+        element.addEventListener('click', () => selectItem(item));
+        modalList.appendChild(element);
+      });
+    }
+
+    function selectItem(item) {
+      const { kind, detalleId } = modalState;
+      if (!kind || !detalleId) return;
+      applyTratamientoValue(kind, detalleId, item.nombre);
+      closeTratamientoModal();
+    }
+
+    function handleSearch(event) {
+      const term = normalize(event.target.value);
+      if (!term) {
+        renderList(modalState.baseItems);
+        return;
+      }
+      const filtered = modalState.baseItems.filter(item =>
+        normalize(item.nombre).includes(term) || normalize(item.meta).includes(term)
+      );
+      renderList(filtered, { searching: true });
+    }
+
+    function openModal(kind, detalleId) {
+      if (!modal) return;
+      if (kind === 'sol' && !getDiagIdFromDetalle(detalleId)) {
+        alert('Primero seleccione un diagnóstico para este equipo.');
+        return;
+      }
+      if (kind === 'rec' && !getSolIdFromDetalle(detalleId)) {
+        alert('Primero seleccione una solución para este equipo.');
+        return;
+      }
+      modalState.kind = kind;
+      modalState.detalleId = detalleId;
+      const data = buildItems(kind, detalleId);
+      modalState.baseItems = data.list;
+      modalState.emptyReason = data.emptyReason;
+      modalState.filterContext = data.filterContext;
+      if (modalTitle) {
+        modalTitle.textContent = kind === 'diag'
+          ? 'Seleccionar diagnóstico técnico'
+          : kind === 'sol'
+            ? 'Seleccionar solución aplicada'
+            : 'Seleccionar recomendación';
+      }
+      if (modalSearch) {
+        modalSearch.value = '';
+      }
+      renderList(modalState.baseItems);
+      modal.style.display = 'flex';
+      if (modalSearch) modalSearch.focus();
+    }
+
+    function closeModal() {
+      if (modal) {
+        modal.style.display = 'none';
+      }
+      modalState.kind = null;
+      modalState.detalleId = null;
+      modalState.baseItems = [];
+      modalState.emptyReason = '';
+      modalState.filterContext = '';
+    }
+
+    window.openTratamientoModal = openModal;
+    window.closeTratamientoModal = closeModal;
+
+    if (modalSearch) {
+      modalSearch.addEventListener('input', handleSearch);
+    }
+    if (modal) {
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+          closeModal();
+        }
+      });
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && modal && modal.style.display === 'flex') {
+        closeModal();
+      }
+    });
+
+    function openNuevoTratamientoModal(kind, detalleId) {
+      if (!nuevoModal) return;
+      if (kind === 'sol' && !getDiagIdFromDetalle(detalleId)) {
+        alert('Seleccione un diagnóstico antes de agregar una solución.');
+        return;
+      }
+      if (kind === 'rec' && !getSolIdFromDetalle(detalleId)) {
+        alert('Seleccione diagnóstico y solución antes de agregar una recomendación.');
+        return;
+      }
+      modalNuevoState.kind = kind;
+      modalNuevoState.detalleId = detalleId;
+      nuevoModalInput.value = '';
+      nuevoModalInput.classList.remove('modal-input--error');
+      const equipoNombre = getEquipoNombre(detalleId) || `Detalle ${detalleId}`;
+      nuevoModalContext.textContent = `Equipo · ${equipoNombre}`;
+      const copyMap = {
+        diag: {
+          title: 'Nuevo diagnóstico',
+          subtitle: 'Se vinculará a las incidencias registradas para este equipo.',
+          hint: 'Describe el hallazgo técnico encontrado en la intervención.'
+        },
+        sol: {
+          title: 'Nueva solución aplicada',
+          subtitle: `Diagnóstico: ${getFieldValue('diag', detalleId) || 'Sin definir'}`,
+          hint: 'Registra cómo se resolvió el diagnóstico seleccionado.'
+        },
+        rec: {
+          title: 'Nueva recomendación',
+          subtitle: `Solución: ${getFieldValue('sol', detalleId) || 'Sin definir'}`,
+          hint: 'Agrega tips o acciones para el usuario luego de la entrega.'
+        }
+      };
+      const copy = copyMap[kind];
+      nuevoModalTitle.textContent = copy.title;
+      nuevoModalSubtitulo.textContent = copy.subtitle;
+      nuevoModalHint.textContent = copy.hint;
+      nuevoModal.style.display = 'flex';
+      nuevoModalInput.focus();
+    }
+
+    function closeNuevoTratamientoModal() {
+      if (!nuevoModal) return;
+      nuevoModal.style.display = 'none';
+      modalNuevoState.kind = null;
+      modalNuevoState.detalleId = null;
+    }
+
+    const createTempId = (prefix) => `${prefix}-${Date.now()}`;
+
+    function persistCustomTreatment(kind, detalleId, value) {
+      if (kind === 'diag') {
+        const { ids, labels } = getIncidenciaData(detalleId);
+        const incidenciaId = ids[0] || null;
+        const payload = {
+          idDiagnosticoCatalogo: createTempId('diag'),
+          incidencia_id: incidenciaId,
+          incidencia_nombre: labels[0] || '',
+          nombre: value
+        };
+        diagCatalog.push(payload);
+        diagByName.set(value, payload);
+        diagById.set(payload.idDiagnosticoCatalogo, payload);
+        applyTratamientoValue('diag', detalleId, value);
+        return;
+      }
+      if (kind === 'sol') {
+        const diagId = getDiagIdFromDetalle(detalleId);
+        const payload = {
+          idSolucionCatalogo: createTempId('sol'),
+          diagnostico_id: diagId,
+          nombre: value
+        };
+        solCatalog.push(payload);
+        solByName.set(value, payload);
+        solById.set(payload.idSolucionCatalogo, payload);
+        applyTratamientoValue('sol', detalleId, value);
+        return;
+      }
+      if (kind === 'rec') {
+        const solId = getSolIdFromDetalle(detalleId);
+        const payload = {
+          idRecomendacionCatalogo: createTempId('rec'),
+          solucion_id: solId,
+          nombre: value
+        };
+        recCatalog.push(payload);
+        recByName.set(value, payload);
+        applyTratamientoValue('rec', detalleId, value);
+      }
+    }
+
+    function handleNuevoGuardar() {
+      const { kind, detalleId } = modalNuevoState;
+      if (!kind || !detalleId) return;
+      const value = nuevoModalInput.value.trim();
+      if (!value) {
+        nuevoModalInput.classList.add('modal-input--error');
+        nuevoModalInput.focus();
+        return;
+      }
+      nuevoModalInput.classList.remove('modal-input--error');
+      persistCustomTreatment(kind, detalleId, value);
+      closeNuevoTratamientoModal();
+    }
+
+    window.openNuevoTratamientoModal = openNuevoTratamientoModal;
+    window.closeNuevoTratamientoModal = closeNuevoTratamientoModal;
+    nuevoModalGuardar?.addEventListener('click', handleNuevoGuardar);
+    nuevoModalInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        handleNuevoGuardar();
+      }
+    });
+    nuevoModal?.addEventListener('click', (event) => {
+      if (event.target === nuevoModal) closeNuevoTratamientoModal();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && nuevoModal && nuevoModal.style.display === 'flex') {
+        closeNuevoTratamientoModal();
+      }
+    });
+  });
+</script>
+<!-- Modal de selección de tratamiento -->
+<div class="modal-overlay" id="tratamientoModal">
+  <div class="modal-box">
+    <h3 id="modalTitulo">Seleccionar</h3>
+    <input type="text" id="modalBuscar" class="modal-search" placeholder="Buscar...">
+    <div class="modal-list" id="modalLista"></div>
+    <div style="text-align:right; margin-top:10px;">
+      <button type="button" class="modern-button modern-button--secondary modern-button--sm" onclick="closeTratamientoModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para registrar nuevo tratamiento -->
+<div class="modal-overlay" id="nuevoTratamientoModal">
+  <div class="modal-box modal-box--form">
+    <div class="modal-box__header">
+      <div>
+        <p class="modal-eyebrow" id="nuevoModalContext">Nuevo registro</p>
+        <h3 id="nuevoModalTitulo">Agregar</h3>
+        <p class="modal-subtitle" id="nuevoModalSubtitulo"></p>
+      </div>
+      <button type="button" class="modal-icon-button" onclick="closeNuevoTratamientoModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-content">
+      <label class="modal-label" for="nuevoModalInput">Nombre del tratamiento</label>
+      <input type="text" id="nuevoModalInput" class="modal-input" placeholder="Describe el nuevo tratamiento...">
+      <div class="modal-hint" id="nuevoModalHint"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modern-button modern-button--ghost" onclick="closeNuevoTratamientoModal()">Cancelar</button>
+      <button type="button" class="modern-button modern-button--primary" id="nuevoModalGuardar">
+        <i class="fas fa-save"></i> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de selección de personal para devolución -->
+<div class="modal-overlay" id="modalPersonal">
+  <div class="modal-box">
+    <h3>Seleccionar personal</h3>
+    <input type="text" id="modalPersonalBuscar" class="modal-search" placeholder="Buscar por nombre o DNI">
+    <div class="modal-list" id="modalPersonalLista"></div>
+    <div style="text-align:right; margin-top:10px;">
+      <button type="button" class="modern-button modern-button--secondary modern-button--sm" id="modalPersonalCerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/orden-edit-modern.js' %}"></script>
+{% endblock extra_js %}

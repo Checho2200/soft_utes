@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Estados de Servicio - UTES 07{% endblock title %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/status-board.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<div class="status-page">
+    <div class="status-page__header">
+        <div class="status-page__title">
+            <h1>Estados de servicio</h1>
+            <p>Controla los estados disponibles para las órdenes.</p>
+        </div>
+        <a class="status-page__btn" href="{% url 'crear_estado_servicio' %}"><i class="fas fa-plus"></i> Nuevo estado</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            {% if 'estado' in message.tags %}
+                <div class="status-alert {% if 'error' in message.tags %}status-alert--error{% else %}status-alert--success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <div class="status-meta">
+        <span><strong>Activos:</strong> {{ total_activos }}</span>
+        <span><strong>Total registrados:</strong> {{ total_registrados }}</span>
+    </div>
+
+    <div class="status-panel">
+        {% if estados %}
+            <table class="status-table">
+                <thead>
+                    <tr>
+                        <th>Etiqueta</th>
+                        <th>Color</th>
+                        <th>Estado</th>
+                        <th class="status-table__actions">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for estado in estados %}
+                        <tr>
+                            <td>
+                                <span class="status-tag" style="background: {{ estado.colorHex }}15; border: 1px solid {{ estado.colorHex }}; color: {{ estado.colorHex }};">
+                                    {{ estado.get_nombreEstadoDeServicio_display }}
+                                </span>
+                                <span class="status-tag-meta">{{ estado.nombreEstadoDeServicio }}</span>
+                            </td>
+                            <td>
+                                <span class="status-color-chip" style="background: {{ estado.colorHex }}"></span>
+                                {{ estado.colorHex }}
+                            </td>
+                            <td>
+                                <span class="status-state {% if estado.estado == 'ACTIVO' %}is-active{% else %}is-inactive{% endif %}">{{ estado.estado }}</span>
+                            </td>
+                            <td>
+                                <div class="status-actions">
+                                    {% if estado.estado == 'ACTIVO' %}
+                                        <form method="post" action="{% url 'eliminar_estado_servicio' estado.idEstadoDeServicio %}" onsubmit="return confirm('¿Desactivar el estado {{ estado.get_nombreEstadoDeServicio_display }}?')">
+                                            {% csrf_token %}
+                                            <button type="submit"><i class="fas fa-ban"></i> Desactivar</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post" action="{% url 'activar_estado_servicio' estado.idEstadoDeServicio %}" onsubmit="return confirm('¿Reactivar el estado {{ estado.get_nombreEstadoDeServicio_display }}?')">
+                                            {% csrf_token %}
+                                            <button type="submit"><i class="fas fa-redo"></i> Reactivar</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'borrar_estado_servicio' estado.idEstadoDeServicio %}" onsubmit="return confirm('¿Eliminar definitivamente el estado {{ estado.get_nombreEstadoDeServicio_display }}? Esta acción no se puede deshacer.');">
+                                        {% csrf_token %}
+                                        <button type="submit"><i class="fas fa-trash"></i> Eliminar</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="status-empty">
+                <i class="fas fa-clipboard-list fa-lg"></i>
+                <h3>No hay estados configurados</h3>
+                <p>Crea el primer estado para comenzar a operar las órdenes.</p>
+                <a class="status-page__btn" href="{% url 'crear_estado_servicio' %}"><i class="fas fa-plus"></i> Crear estado</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="status-page__footer">
+    <a class="status-link" href="{% url 'dashboard_gestor' %}"><i class="fas fa-arrow-left"></i> Volver al panel</a>
+        <a class="status-link" href="{% url 'listar_ordenes_servicio' %}"><i class="fas fa-list"></i> Ver órdenes</a>
+    </div>
+</div>
+{% endblock content %}

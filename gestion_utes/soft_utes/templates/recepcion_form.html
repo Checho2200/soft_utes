@@ -1,0 +1,1687 @@
+{% extends 'base.html' %}
+{% load static custom_filters %}
+
+{% block title %}{% if recepcion %}Editar Recepción{% else %}Nueva Recepción de Equipo{% endif %}{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/recepcion_form.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<div class="container">
+  <form id="formRecepcion" method="post" action="{% if recepcion %}{% url 'editar_recepcion' recepcion.idRecepcionEquipo %}{% else %}{% url 'crear_recepcion' %}{% endif %}">
+    {% csrf_token %}
+    <div class="recepcion-container">
+      <div class="recepcion-header">
+        <h1>{% if recepcion %}Editar Recepción{% else %}Nueva Recepción de Equipo{% endif %}</h1>
+        <p>Complete los datos en cada pestaña y avance con los botones de navegación.</p>
+      </div>
+
+      <div class="tabs-container">
+        <ul class="tabs-nav">
+          <li class="tab-item"><a href="#" class="tab-link active" data-tab="documento">Documento</a></li>
+          <li class="tab-item"><a href="#" class="tab-link" data-tab="personal">Personal</a></li>
+          <li class="tab-item"><a href="#" class="tab-link" data-tab="equipo">Equipo</a></li>
+          <li class="tab-item"><a href="#" class="tab-link" data-tab="revision">Revisión</a></li>
+        </ul>
+      </div>
+
+      <!-- PESTAÑA 1: DOCUMENTO -->
+      <div id="tab-documento" class="tab-content active">
+        <div class="form-section">
+          <div class="section-title">Datos del documento</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label required" for="idTipoDocumento">Tipo de Documento</label>
+              <select id="idTipoDocumento" name="idTipoDocumento" class="form-select" required>
+                <option value="">Seleccione...</option>
+                {% for td in tipos_doc %}
+                  <option value="{{ td.idTipoDocumento }}" {% if recepcion and recepcion.idDocumento.idTipoDocumento_id == td.idTipoDocumento %}selected{% endif %}>{{ td.nombreTipoDocumento }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required" for="codigoDocumento">Número de Documento</label>
+              <input type="text" id="codigoDocumento" name="codigoDocumento" class="form-input" placeholder="Ej: OFICIO-123" value="{% if recepcion %}{{ recepcion.idDocumento.codigoDocumento }}{% endif %}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label required" for="fechaDeDocumento">Fecha del Documento</label>
+              <input type="date" id="fechaDeDocumento" name="fechaDeDocumento" class="form-input" value="{% if recepcion %}{{ recepcion.idDocumento.fechaDeDocumento|date:'Y-m-d' }}{% endif %}" required>
+            </div>
+            <div class="form-group form-grid-full">
+              <label class="form-label required" for="asuntoDocumento">Asunto</label>
+              <input type="text" id="asuntoDocumento" name="asuntoDocumento" class="form-input" placeholder="Asunto del documento" value="{% if recepcion %}{{ recepcion.idDocumento.asuntoDocumento }}{% endif %}" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-navigation">
+          <button type="button" class="btn-nav btn-next" onclick="nextTab('personal')">
+            Siguiente <i class="fas fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 2: PERSONAL -->
+      <div id="tab-personal" class="tab-content">
+
+      <!-- GESTIÓN DE PERSONAL -->
+      <div class="form-section" style="background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%); border: 2px solid #f59e0b; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+          <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <svg style="width: 24px; height: 24px; color: #f59e0b;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+              <strong style="color: #92400e; font-size: 1.1rem;">Gestión de Personal</strong>
+            </div>
+            <p style="margin: 0; font-size: 0.875rem; color: #78350f; line-height: 1.5;">Edite cualquier registro de personal existente sin restricciones de cargo</p>
+          </div>
+          <button type="button" id="btnEditarPersonalGeneral" class="btn-create" style="background: #f59e0b; border-color: #d97706; box-shadow: 0 2px 4px rgba(217, 119, 6, 0.3); font-weight: 600; padding: 0.75rem 1.5rem; white-space: nowrap;">
+            ✏️ Editar Personal
+          </button>
+        </div>
+      </div>
+
+      <hr style="border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0;">
+
+      <!-- SECCIÓN ESTABLECIMIENTO -->
+      <div class="form-section">
+        <div class="section-title">Establecimiento</div>
+        <div class="form-grid">
+          <div class="form-group form-grid-full">
+            <label class="form-label required" for="establecimientoSeleccionado">Establecimiento de procedencia</label>
+            <div class="input-group-triple">
+              <div class="input-group">
+                <input type="text" id="establecimientoSeleccionado" class="form-input" placeholder="Seleccione el establecimiento..." readonly required value="{% if recepcion %}{{ recepcion.idEstablecimiento.NombreEstablecimiento }}{% endif %}">
+                <input type="hidden" name="idEstablecimiento" id="idEstablecimiento" value="{% if recepcion %}{{ recepcion.idEstablecimiento.idEstablecimiento }}{% endif %}">
+                <button type="button" id="btnBuscarEstablecimiento" class="btn-search">Buscar</button>
+              </div>
+              <button type="button" id="btnCrearEstablecimiento" class="btn-create">+ Nuevo</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="infoEstablecimiento" class="data-card {% if not recepcion %}hidden{% endif %}">
+          <div class="data-card-header">Establecimiento Seleccionado</div>
+          <div class="data-card-body">
+            <div class="data-row">
+              <span class="data-key">Nombre:</span>
+              <span class="data-value" id="mostrarNombreEst">{% if recepcion %}{{ recepcion.idEstablecimiento.NombreEstablecimiento }}{% else %}-{% endif %}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">Microred:</span>
+              <span class="data-value" id="mostrarMicroredEst">{% if recepcion and recepcion.idEstablecimiento.idMicroRed %}{{ recepcion.idEstablecimiento.idMicroRed.nombreMicroRed }}{% else %}-{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN ÁREA -->
+      <div class="form-section">
+        <div class="section-title">Área</div>
+        <div class="form-grid">
+          <div class="form-group form-grid-full">
+            <label class="form-label required" for="areaSeleccionada">Área solicitante</label>
+            <div class="input-group-triple">
+              <div class="input-group">
+                <input type="text" id="areaSeleccionada" class="form-input" placeholder="Seleccione el área..." readonly required value="{% if recepcion and recepcion.idAreaProcedencia %}{{ recepcion.idAreaProcedencia.areaNombre }}{% endif %}">
+                <input type="hidden" name="idAreaRecepcion" id="idAreaRecepcion" value="{% if recepcion and recepcion.idAreaProcedencia %}{{ recepcion.idAreaProcedencia.idArea }}{% endif %}">
+                <button type="button" id="btnBuscarArea" class="btn-search">Buscar</button>
+              </div>
+              <button type="button" id="btnCrearArea" class="btn-create">+ Nueva</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="infoArea" class="data-card {% if recepcion and recepcion.idAreaProcedencia %}{% else %}hidden{% endif %}">
+          <div class="data-card-header">Área seleccionada</div>
+          <div class="data-card-body">
+            <div class="data-row">
+              <span class="data-key">Nombre:</span>
+              <span class="data-value" id="mostrarAreaNombre">{% if recepcion and recepcion.idAreaProcedencia %}{{ recepcion.idAreaProcedencia.areaNombre }}{% else %}-{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN JEFE DE ESTABLECIMIENTO -->
+      <div class="form-section">
+        <div class="section-title">
+          Jefe de establecimiento (autoriza)
+        </div>
+        
+        <div class="form-grid">
+          <div class="form-group form-grid-full">
+            <label class="form-label required" for="jefeSeleccionado">
+              Jefe del establecimiento
+            </label>
+            <div class="input-group-triple">
+              <div class="input-group">
+                <input type="text" id="jefeSeleccionado" class="form-input" 
+                  placeholder="Busque el jefe que autoriza..." readonly required
+                  value="{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.nombres_completos }}{% endif %}">
+                <input type="hidden" name="dni_jefe" id="dni_jefe" value="{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.dni }}{% endif %}">
+                <button type="button" id="btnBuscarJefe" class="btn-search">
+                  Buscar
+                </button>
+              </div>
+              <button type="button" id="btnCrearJefe" class="btn-create">
+                + Nuevo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información del jefe seleccionado -->
+        <div id="infoJefe" class="data-card {% if recepcion and recepcion.idPersonalJefe %}{% else %}hidden{% endif %}">
+          <div class="data-card-header">Jefe que Autoriza</div>
+          <div class="data-card-body">
+            <div class="data-row">
+              <span class="data-key">Apellidos y Nombres:</span>
+              <span class="data-value"><span id="mostrarApellidoPJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.ApellidoPaterno }}{% else %}-{% endif %}</span> <span id="mostrarApellidoMJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.ApellidoMaterno }}{% endif %}</span>, <span id="mostrarNombresJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.Nombres }}{% endif %}</span></span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">DNI:</span>
+              <span class="data-value" id="mostrarDniJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.dni }}{% else %}-{% endif %}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">Cargo:</span>
+              <span class="data-value" id="mostrarCargoJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.idCargo.Descripcion }}{% else %}-{% endif %}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">Área:</span>
+              <span class="data-value" id="mostrarAreaJefe">{% if recepcion and recepcion.idPersonalJefe %}{{ recepcion.idPersonalJefe.idArea.areaNombre }}{% else %}-{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN PERSONAL QUE ENVÍA -->
+      <div class="form-section">
+        <div class="section-title">
+          Personal que envía el equipo
+        </div>
+        
+        <div class="form-grid">
+          <div class="form-group form-grid-full">
+            <label class="form-label required" for="empleadoSeleccionado">
+              Empleado (mensajero o encargado)
+            </label>
+            <div class="input-group-triple">
+              <div class="input-group">
+                <input type="text" id="empleadoSeleccionado" class="form-input" placeholder="Seleccione el personal que envía el equipo..." readonly required
+                  value="{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.nombres_completos }}{% endif %}">
+                <input type="hidden" name="dni_envia" id="dni_envia" value="{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.dni }}{% endif %}">
+                <button type="button" id="btnBuscarPersonal" class="btn-search">Buscar</button>
+              </div>
+              <button type="button" id="btnCrearPersonalEnvia" class="btn-create">+ Nuevo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información del personal que envía seleccionado -->
+        <div id="infoPersonalEnvia" class="data-card {% if recepcion and recepcion.idPersonalEnvia %}{% else %}hidden{% endif %}">
+          <div class="data-card-header">Personal que Envía</div>
+          <div class="data-card-body">
+            <div class="data-row">
+              <span class="data-key">Apellidos y Nombres:</span>
+              <span class="data-value"><span id="mostrarApellidosEnvia">{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.ApellidoPaterno }} {{ recepcion.idPersonalEnvia.ApellidoMaterno }}{% else %}-{% endif %}</span>, <span id="mostrarNombresEnvia">{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.Nombres }}{% endif %}</span></span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">DNI:</span>
+              <span class="data-value" id="mostrarDniEnvia">{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.dni }}{% else %}-{% endif %}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">Cargo:</span>
+              <span class="data-value" id="mostrarCargoEnvia">{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.idCargo.Descripcion }}{% else %}-{% endif %}</span>
+            </div>
+            <div class="data-row">
+              <span class="data-key">Área:</span>
+              <span class="data-value" id="mostrarAreaEnvia">{% if recepcion and recepcion.idPersonalEnvia %}{{ recepcion.idPersonalEnvia.idArea.areaNombre }}{% else %}-{% endif %}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN CONTACTO DE EMERGENCIA -->
+      <div class="form-section emergency-section">
+        <div class="section-title">
+          📞 Contacto de Emergencia
+        </div>
+        <p class="section-hint">Datos adicionales de contacto para seguimiento o emergencias</p>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="WhatsApp">
+              <i class="icon-whatsapp"></i> WhatsApp
+            </label>
+            <input type="text" name="WhatsApp" id="WhatsApp" 
+              class="form-input" placeholder="999123456" maxlength="9" 
+              value="{% if recepcion %}{{ recepcion.WhatsApp }}{% endif %}">
+            <small class="form-hint">Opcional - Para notificaciones rápidas</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="correoEmergencia">
+              <i class="icon-email"></i> Correo de emergencia
+            </label>
+            <input type="email" name="correoEmergencia" id="correoEmergencia" 
+              class="form-input" placeholder="contacto@ejemplo.com" 
+              value="{% if recepcion %}{{ recepcion.correoEmergencia }}{% endif %}">
+            <small class="form-hint">Opcional - Correo alternativo de contacto</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-navigation">
+        <button type="button" class="btn-nav btn-prev" onclick="prevTab('documento')">
+          <i class="fas fa-arrow-left"></i> Anterior
+        </button>
+        <button type="button" class="btn-nav btn-next" onclick="nextTab('equipo')">
+          Siguiente <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: EQUIPO -->
+    <div id="tab-equipo" class="tab-content">
+      <div class="form-section">
+        <div class="section-title">Equipos e incidencias</div>
+        <p class="section-subtitle">Seleccione cada equipo informático, registre su ID de sticker y las incidencias reportadas.</p>
+        <div id="equiposRepeater" class="equipos-repeater"></div>
+        <div class="repeater-actions">
+          <button type="button" id="btnAddEquipo" class="btn-icon btn-add">Agregar equipo</button>
+        </div>
+      </div>
+
+      <div class="tab-navigation">
+        <button type="button" class="btn-nav btn-prev" onclick="prevTab('personal')">
+          <i class="fas fa-arrow-left"></i> Anterior
+        </button>
+        <button type="button" class="btn-nav btn-next" onclick="nextTab('revision')">
+          Siguiente <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 4: REVISIÓN -->
+    <div id="tab-revision" class="tab-content">
+      <div class="form-section">
+        <div class="section-title">
+          Revisión final
+        </div>
+        <p class="helper-text">
+          Revise toda la información antes de crear la recepción. Una vez creada, 
+          podrá editarla desde la lista de recepciones.
+        </p>
+
+        <div id="resumenDatos" class="revision-summary">
+          <div class="revision-summary__grid">
+            <article class="revision-card">
+              <div class="revision-card__header">
+                <span class="revision-card__icon">📄</span>
+                <div>
+                  <h5 class="revision-card__title">Documento</h5>
+                  <p class="revision-card__subtitle">Información de soporte</p>
+                </div>
+              </div>
+              <div class="revision-card__list">
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Tipo</span>
+                  <span class="revision-card__value" id="resumen-tipoDoc">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Número</span>
+                  <span class="revision-card__value" id="resumen-numDoc">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Fecha</span>
+                  <span class="revision-card__value" id="resumen-fechaDoc">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Asunto</span>
+                  <span class="revision-card__value" id="resumen-asunto">-</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="revision-card">
+              <div class="revision-card__header">
+                <span class="revision-card__icon">🏥</span>
+                <div>
+                  <h5 class="revision-card__title">Establecimiento</h5>
+                  <p class="revision-card__subtitle">Ubicación del equipo</p>
+                </div>
+              </div>
+              <div class="revision-card__list">
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Nombre</span>
+                  <span class="revision-card__value" id="resumen-establecimiento">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Microred</span>
+                  <span class="revision-card__value" id="resumen-microred">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Área</span>
+                  <span class="revision-card__value" id="resumen-area">-</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="revision-card">
+              <div class="revision-card__header">
+                <span class="revision-card__icon">📞</span>
+                <div>
+                  <h5 class="revision-card__title">Contacto de Emergencia</h5>
+                  <p class="revision-card__subtitle">Seguimiento y avisos</p>
+                </div>
+              </div>
+              <div class="revision-card__list">
+                <div class="revision-card__row">
+                  <span class="revision-card__label">WhatsApp</span>
+                  <span class="revision-card__value" id="resumen-whatsapp">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Correo</span>
+                  <span class="revision-card__value" id="resumen-email">-</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="revision-card">
+              <div class="revision-card__header">
+                <span class="revision-card__icon">🧑‍💼</span>
+                <div>
+                  <h5 class="revision-card__title">Jefe que autoriza</h5>
+                  <p class="revision-card__subtitle">Responsable del área</p>
+                </div>
+              </div>
+              <div class="revision-card__list">
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Nombre</span>
+                  <span class="revision-card__value" id="resumen-jefe-nombre">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">DNI</span>
+                  <span class="revision-card__value" id="resumen-jefe-dni">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Cargo</span>
+                  <span class="revision-card__value" id="resumen-jefe-cargo">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Área</span>
+                  <span class="revision-card__value" id="resumen-jefe-area">-</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="revision-card">
+              <div class="revision-card__header">
+                <span class="revision-card__icon">👤</span>
+                <div>
+                  <h5 class="revision-card__title">Personal que envía</h5>
+                  <p class="revision-card__subtitle">Empleado que entrega</p>
+                </div>
+              </div>
+              <div class="revision-card__list">
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Nombre</span>
+                  <span class="revision-card__value" id="resumen-envia-nombre">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">DNI</span>
+                  <span class="revision-card__value" id="resumen-envia-dni">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Cargo</span>
+                  <span class="revision-card__value" id="resumen-envia-cargo">-</span>
+                </div>
+                <div class="revision-card__row">
+                  <span class="revision-card__label">Área</span>
+                  <span class="revision-card__value" id="resumen-envia-area">-</span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+          <div class="revision-summary__equipos">
+            <div class="revision-summary__equipos-header">
+              <div>
+                <h5>Equipos registrados</h5>
+                <p>Detalle de los equipos e incidencias declaradas</p>
+              </div>
+              <div class="revision-summary__totals">
+                <div class="revision-summary__total">
+                  <span>Equipos</span>
+                  <strong id="resumen-total-equipos">-</strong>
+                </div>
+                <div class="revision-summary__total">
+                  <span>Incidencias</span>
+                  <strong id="resumen-total-incidencias">-</strong>
+                </div>
+              </div>
+            </div>
+            <div id="resumen-equipos-detalle" class="revision-equipos">
+              <!-- Render dinámico -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-navigation">
+        <button type="button" class="btn-nav btn-prev" onclick="prevTab('equipo')">
+          <i class="fas fa-arrow-left"></i> Anterior
+        </button>
+      </div>
+
+      <!-- Acciones -->
+      <div class="modern-card">
+        <h2 class="modern-card__title modern-card__title--center">
+          <i class="fas fa-cog"></i>
+          Acciones
+        </h2>
+        <div class="modern-actions">
+          <a href="{% url 'listar_recepciones' %}" class="modern-button modern-button--secondary">
+            <i class="fas fa-times"></i> Cancelar
+          </a>
+          <button type="submit" class="modern-button modern-button--primary" id="btnGuardar">
+            <i class="fas fa-save"></i> {% if recepcion %}Actualizar{% else %}Guardar{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL BUSCAR ESTABLECIMIENTO -->
+<div id="modalEstablecimiento" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+  <h3>Buscar establecimiento</h3>
+  <button type="button" class="modal-close" onclick="cerrarModalEstablecimiento()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search">
+        <input type="text" id="buscarEstablecimiento" placeholder="Buscar por nombre del establecimiento...">
+      </div>
+      <div class="modal-list" id="listaEstablecimientos">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalEstablecimiento()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="seleccionarEstablecimiento()" disabled id="btnSeleccionarEstablecimiento">Seleccionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CREAR ÁREA -->
+<div id="modalCrearArea" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Crear nueva área</h3>
+      <button type="button" class="modal-close" onclick="cerrarModalCrearArea()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="nombreNuevaArea">Nombre del área</label>
+        <input type="text" id="nombreNuevaArea" class="form-input" placeholder="Ej: Área de Logística">
+        <small class="form-hint">Quedará disponible inmediatamente para seleccionarla.</small>
+      </div>
+      <div id="feedbackCrearArea" class="field-hint"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalCrearArea()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="crearAreaDesdeModal()">Crear área</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUSCAR ÁREA -->
+<div id="modalArea" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Buscar área</h3>
+      <button type="button" class="modal-close" onclick="cerrarModalArea()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search">
+        <input type="text" id="buscarArea" placeholder="Buscar por nombre del área...">
+      </div>
+      <div class="modal-list" id="listaAreas">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalArea()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="seleccionarArea()" disabled id="btnSeleccionarArea">Seleccionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUSCAR JEFE DE ESTABLECIMIENTO -->
+<div id="modalJefe" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+  <h3>Buscar jefe de establecimiento</h3>
+  <button type="button" class="modal-close" onclick="cerrarModalJefe()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search">
+        <input type="text" id="buscarJefe" placeholder="Buscar por DNI, nombres o apellidos...">
+      </div>
+      <div class="modal-list" id="listaJefes">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalJefe()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="seleccionarJefe()" disabled id="btnSeleccionarJefe">Seleccionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER PERSONAL -->
+<div id="modalPersonal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+  <h3>Buscar personal</h3>
+  <button type="button" class="modal-close" onclick="cerrarModalPersonal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search">
+        <input type="text" id="buscarPersonal" placeholder="Buscar por DNI, nombres, área o cargo...">
+      </div>
+      <div class="modal-list" id="listaPersonal">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalPersonal()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="seleccionarPersonal()" disabled id="btnSeleccionarPersonal">Seleccionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUSCAR EQUIPO -->
+<div id="modalEquipo" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+  <h3>Buscar equipo informático</h3>
+  <button type="button" class="modal-close" onclick="cerrarModalEquipo()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search">
+        <input type="text" id="buscarEquipo" placeholder="Buscar por nombre, serie o patrimonio...">
+      </div>
+      <div class="modal-list" id="listaEquipos">
+        <!-- Se llena dinámicamente -->
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalEquipo()">Cancelar</button>
+      <button type="button" class="btn-modal primary" onclick="seleccionarEquipo()" disabled id="btnSeleccionarEquipo">Seleccionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CREAR ESTABLECIMIENTO -->
+<div id="modalCrearEstablecimiento" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Crear Nuevo Establecimiento</h3>
+      <button type="button" class="modal-close" onclick="cerrarModalCrearEstablecimiento()">×</button>
+    </div>
+    <form id="formCrearEstablecimiento" onsubmit="return guardarEstablecimiento(event)">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group form-grid-full">
+            <label class="form-label required">Nombre del Establecimiento</label>
+            <input type="text" id="nuevoEstNombre" class="form-input" required placeholder="Ej: Centro de Salud San Martín">
+            <p class="field-hint is-error" id="feedbackCrearEstablecimiento"></p>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Microred</label>
+            <select id="nuevoEstMicrored" class="form-select">
+              <option value="">Seleccione...</option>
+              {% for mr in microredes %}
+                <option value="{{ mr.idMicroRed }}">{{ mr.nombreMicroRed }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select id="nuevoEstEstado" class="form-select">
+              <option value="ACTIVO">ACTIVO</option>
+              <option value="INACTIVO">INACTIVO</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal secondary" onclick="cerrarModalCrearEstablecimiento()">Cancelar</button>
+        <button type="submit" class="btn-modal primary">Guardar Establecimiento</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CREAR PERSONAL -->
+<div id="modalCrearPersonal" class="modal">
+  <div class="modal-content modal-content-large">
+    <div class="modal-header">
+      <h3>Crear Nuevo Personal</h3>
+      <button type="button" class="modal-close" onclick="cerrarModalCrearPersonal()">×</button>
+    </div>
+    <form id="formCrearPersonal" onsubmit="return guardarPersonal(event)">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label required">DNI</label>
+            <div class="input-group-dni">
+              <input type="text" id="nuevoPerDni" class="form-input" required maxlength="8" pattern="[0-9]{8}" placeholder="12345678" inputmode="numeric">
+              <button type="button" class="btn-dni-search" onclick="buscarDniPersonalModal()" title="Buscar por DNI">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.35-4.35"></path>
+                </svg>
+              </button>
+            </div>
+            <p class="field-hint" id="dniFeedbackModal"></p>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Apellido Paterno</label>
+            <input type="text" id="nuevoPerApellidoP" class="form-input" required placeholder="García">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Apellido Materno</label>
+            <input type="text" id="nuevoPerApellidoM" class="form-input" required placeholder="López">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Nombres</label>
+            <input type="text" id="nuevoPerNombres" class="form-input" required placeholder="Juan Carlos">
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Cargo</label>
+            <select id="nuevoPerCargo" class="form-select" required>
+              <option value="">Seleccione...</option>
+              {% for cargo in cargos %}
+                <option value="{{ cargo.idCargo }}">{{ cargo.Descripcion }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Área</label>
+            <select id="nuevoPerArea" class="form-select" required>
+              <option value="">Seleccione...</option>
+              {% for area in areas %}
+                <option value="{{ area.idArea }}">{{ area.areaNombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" id="nuevoPerTelefono" class="form-input" maxlength="9" pattern="[0-9]{9}" placeholder="987654321" inputmode="numeric">
+            <p class="field-hint" id="telefonoFeedbackModal"></p>
+          </div>
+          <div class="form-group" style="position: relative;">
+            <label class="form-label">Correo</label>
+            <input type="email" id="nuevoPerCorreo" class="form-input" placeholder="correo@ejemplo.com" autocomplete="off">
+            <div id="correoSugerenciasModal" class="email-suggestions"></div>
+            <p class="field-hint" id="correoFeedbackModal"></p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal secondary" onclick="cerrarModalCrearPersonal()">Cancelar</button>
+        <button type="submit" class="btn-modal primary">Guardar Personal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMACIÓN -->
+<div id="modalConfirmacion" class="modal" style="display: none;" onclick="if(event.target === this) cerrarModalConfirmacion()">
+  <div class="modal-dialog" style="max-width: 500px;">
+    <div class="modal-content" style="border-radius: 12px; overflow: hidden;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 24px;">
+        <h3 class="modal-title" style="margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 12px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span id="modalConfirmacionTitulo">Confirmar Acción</span>
+        </h3>
+      </div>
+      <div class="modal-body" style="padding: 32px 24px;">
+        <p id="modalConfirmacionMensaje" style="margin: 0; font-size: 16px; line-height: 1.6; color: #374151;"></p>
+      </div>
+      <div class="modal-actions" style="padding: 16px 24px; background: #f9fafb; border-top: 1px solid #e5e7eb; display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" class="btn-modal secondary" onclick="cerrarModalConfirmacion()" style="min-width: 100px;">
+          Cancelar
+        </button>
+        <button type="button" class="btn-modal primary" onclick="confirmarAccion()" style="min-width: 100px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUSCAR INCIDENCIA -->
+<div id="modalBuscarIncidencia" class="modal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">⚠️ Seleccionar Incidencia</h3>
+      <button type="button" class="modal-close" onclick="cerrarModalIncidencia()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Filtros mejorados -->
+      <div class="modal-filters-modern">
+        <!-- Búsqueda -->
+        <div class="filter-search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input type="text" id="buscarIncidencia" class="filter-input-modern" placeholder="Buscar incidencia por descripción..." oninput="filtrarIncidencias()">
+        </div>
+      </div>
+
+      <!-- Lista de incidencias -->
+      <div id="listaIncidencias" class="modal-list">
+        <div class="modal-list-empty">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <p>No hay incidencias disponibles</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal secondary" onclick="cerrarModalIncidencia()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast para notificaciones -->
+<div id="toast" class="toast"></div>
+
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  // Boot variables for external JS
+  window.__isEdit = {{ recepcion|yesno:'true,false'|default:'false' }};
+  window.__DETALLES_RECEPCION = [
+  {% for equipo in equipos_form_detalles %}
+    {
+      id: {{ equipo.equipo_id }},
+      nombre: "{{ equipo.nombre|escapejs }}",
+      tipo: "{{ equipo.tipo|escapejs }}",
+      idTipoEquipo: {{ equipo.id_tipo_equipo|default:'null' }},
+      marca: "{{ equipo.marca|escapejs }}",
+      modelo: "{{ equipo.modelo|escapejs }}",
+      serie: "{{ equipo.serie|escapejs }}",
+      patrimonio: "{{ equipo.patrimonio|escapejs }}",
+      estado: "{{ equipo.estado|escapejs }}",
+      imagen: "{{ equipo.imagen|escapejs }}",
+      sticker: "{{ equipo.sticker|escapejs }}",
+      incidencias: [
+        {% for inc in equipo.incidencias %}
+          { id: {{ inc.id }}, descripcion: "{{ inc.descripcion|escapejs }}", categoria: "{{ inc.categoria|escapejs }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ]
+    }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  // Bootstrap datasets for modals (used when API not available)
+  window.__ESTABLECIMIENTOS = [
+  {% for est in establecimientos %}
+    { id: {{ est.idEstablecimiento }}, nombre: "{{ est.NombreEstablecimiento|escapejs }}", microred: "{{ est.idMicroRed.nombreMicroRed|default:'N/A'|escapejs }}", estado: "{{ est.estado|escapejs }}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__EQUIPOS = [
+  {% for equipo in equipos %}
+    {
+      id: {{ equipo.idEquipoInformatico }},
+      nombre: "{{ equipo.nombreEquipoInformatico|escapejs }}",
+      tipo: "{{ equipo.idTipoEquipo.nombre|default:'N/A'|escapejs }}",
+      idTipoEquipo: {{ equipo.idTipoEquipo.idTipoEquipo|default:'null' }},
+      modelo: "{{ equipo.idModelo.nombreModelo|default:'N/A'|escapejs }}",
+      marca: "{{ equipo.idModelo.idMarca.nombreMarca|default:'N/A'|escapejs }}",
+      serie: "{{ equipo.numeroSerie|default:'N/A'|escapejs }}",
+      patrimonio: "{{ equipo.codigoPatrimonial|default:'N/A'|escapejs }}",
+      estado: "{{ equipo.estado|escapejs }}",
+      imagen: "{% if equipo.idModelo and equipo.idModelo.Imagen %}{{ equipo.idModelo.Imagen.url|escapejs }}{% endif %}",
+      stickerPrefix: "{{ equipo.idTipoEquipo.nombre|sticker_prefix|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__PERSONAL = [
+  {% for p in personal %}
+    { id: {{ p.idPersonal }}, dni: "{{ p.dni|escapejs }}", nombres: "{{ p.Nombres|escapejs }}", apellidoPaterno: "{{ p.ApellidoPaterno|escapejs }}", apellidoMaterno: "{{ p.ApellidoMaterno|escapejs }}", cargo: "{{ p.idCargo.Descripcion|escapejs }}", area: "{{ p.idArea.areaNombre|escapejs }}", telefono: "{{ p.Telefono|default:'N/A'|escapejs }}", correo: "{{ p.Correo|default:'N/A'|escapejs }}", estado: "{{ p.estado|escapejs }}", idCargo: {{ p.idCargo.idCargo }}, idArea: {{ p.idArea.idArea }} }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__CARGOS_LISTA = [
+  {% for c in cargos %}
+    { id: {{ c.idCargo }}, nombre: "{{ c.Descripcion|escapejs }}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__AREAS = [
+  {% for a in areas %}
+    { id: {{ a.idArea }}, nombre: "{{ a.areaNombre|escapejs }}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__PERSONAL_JEFES = [
+  {% for p in personal_jefes %}
+    { id: {{ p.idPersonal }}, dni: "{{ p.dni|escapejs }}", nombres: "{{ p.Nombres|escapejs }}", apellidoPaterno: "{{ p.ApellidoPaterno|escapejs }}", apellidoMaterno: "{{ p.ApellidoMaterno|escapejs }}", cargo: "{{ p.idCargo.Descripcion|escapejs }}", area: "{{ p.idArea.areaNombre|escapejs }}", telefono: "{{ p.Telefono|default:'N/A'|escapejs }}", correo: "{{ p.Correo|default:'N/A'|escapejs }}", estado: "{{ p.estado|escapejs }}", idCargo: {{ p.idCargo.idCargo }}, idArea: {{ p.idArea.idArea }} }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__CATEGORIAS = [
+  {% for cat in categorias %}
+    { id: {{ cat.idCategoria }}, nombre: "{{ cat.nombreCategoria|escapejs }}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  window.__INCIDENCIAS = [
+  {% for inc in incidencias %}
+    {
+      id: {{ inc.idIncidencia }},
+      categoria: {{ inc.idCategoria.idCategoria }},
+      descripcion: "{{ inc.descripcionIncidencia|escapejs }}",
+      tipoEquipo: {{ inc.idTipoEquipo.idTipoEquipo|default:'null' }},
+      tipoNombre: "{{ inc.idTipoEquipo.nombre|default:'SIN TIPO'|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+  ];
+  {% if recepcion %}
+  window.__INCIDENCIA_EDIT = {
+    idIncidencia: {{ recepcion.idIncidencia.idIncidencia|default:'null' }},
+    idCategoria: {{ recepcion.idIncidencia.idCategoria.idCategoria|default:'null' }}
+  };
+  
+  // Precargar datos para edición
+  window.__RECEPCION_DATA = {
+    jefe: {% if recepcion.idPersonalJefe %}{
+      dni: "{{ recepcion.idPersonalJefe.dni|escapejs }}",
+      nombres: "{{ recepcion.idPersonalJefe.Nombres|escapejs }}",
+      apellidoPaterno: "{{ recepcion.idPersonalJefe.ApellidoPaterno|escapejs }}",
+      apellidoMaterno: "{{ recepcion.idPersonalJefe.ApellidoMaterno|escapejs }}",
+      cargo: "{{ recepcion.idPersonalJefe.idCargo.Descripcion|escapejs }}",
+      area: "{{ recepcion.idPersonalJefe.idArea.areaNombre|escapejs }}",
+      telefono: "{{ recepcion.idPersonalJefe.Telefono|default:'N/A'|escapejs }}",
+      correo: "{{ recepcion.idPersonalJefe.Correo|default:'N/A'|escapejs }}"
+    }{% else %}null{% endif %},
+    envia: {% if recepcion.idPersonalEnvia %}{
+      dni: "{{ recepcion.idPersonalEnvia.dni|escapejs }}",
+      nombres: "{{ recepcion.idPersonalEnvia.Nombres|escapejs }}",
+      apellidoPaterno: "{{ recepcion.idPersonalEnvia.ApellidoPaterno|escapejs }}",
+      apellidoMaterno: "{{ recepcion.idPersonalEnvia.ApellidoMaterno|escapejs }}",
+      cargo: "{{ recepcion.idPersonalEnvia.idCargo.Descripcion|escapejs }}",
+      area: "{{ recepcion.idPersonalEnvia.idArea.areaNombre|escapejs }}",
+      telefono: "{{ recepcion.idPersonalEnvia.Telefono|default:'N/A'|escapejs }}",
+      correo: "{{ recepcion.idPersonalEnvia.Correo|default:'N/A'|escapejs }}"
+    }{% else %}null{% endif %},
+    area: {% if recepcion.idAreaProcedencia %}{
+      id: {{ recepcion.idAreaProcedencia.idArea }},
+      nombre: "{{ recepcion.idAreaProcedencia.areaNombre|escapejs }}"
+    }{% else %}null{% endif %}
+  };
+  {% endif %}
+</script>
+<script>
+// Función para buscar DNI en el modal de crear personal
+async function buscarDniPersonalModal() {
+  window.__dni_lookup_in_progress = true;
+  const dniInput = document.getElementById('nuevoPerDni');
+  const dni = dniInput.value.trim();
+  const feedback = document.getElementById('dniFeedbackModal');
+  
+  if (!dni || dni.length !== 8) {
+    if (feedback) {
+      feedback.textContent = '❌ El DNI debe tener 8 dígitos';
+      feedback.className = 'field-hint is-error';
+    }
+    dniInput.focus();
+    window.__dni_lookup_in_progress = false;
+    return;
+  }
+  
+  // Mostrar indicador de carga
+  const btnBuscar = event.target.closest('.btn-dni-search');
+  const originalContent = btnBuscar.innerHTML;
+  btnBuscar.disabled = true;
+  btnBuscar.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;">
+      <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+      <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+    </svg>
+  `;
+  
+  try {
+    const response = await fetch(`/api/dni/${dni}/`);
+    const data = await response.json();
+    
+    if (data.success) {
+      // Rellenar campos con los datos de la API
+      document.getElementById('nuevoPerNombres').value = data.nombres || '';
+      document.getElementById('nuevoPerApellidoP').value = data.apellido_paterno || '';
+      document.getElementById('nuevoPerApellidoM').value = data.apellido_materno || '';
+      
+      // Animación de éxito
+      btnBuscar.style.background = '#10b981';
+      btnBuscar.style.borderColor = '#10b981';
+      setTimeout(() => {
+        btnBuscar.style.background = '';
+        btnBuscar.style.borderColor = '';
+      }, 1500);
+      
+      const fuente = data.fuente === 'primary' ? '🟢 API Principal' : '🟡 API Secundaria';
+      const existe = await validarDNIUnicoModal(dni, { silent: true, showToast: false });
+      if (existe) {
+        if (feedback) {
+          feedback.textContent = '❌ Este DNI ya está registrado';
+          feedback.className = 'field-hint is-error';
+        }
+        return;
+      } else {
+        mostrarNotificacion(`Datos encontrados exitosamente (${fuente})`, 'success');
+        if (feedback) {
+          feedback.textContent = '✓ DNI válido';
+          feedback.className = 'field-hint is-success';
+        }
+      }
+    } else {
+      if (feedback) {
+        feedback.textContent = 'No se encontraron datos. Ingrese manualmente.';
+        feedback.className = 'field-hint is-warning';
+      }
+    }
+  } catch (error) {
+    console.error('Error al buscar DNI:', error);
+    if (feedback) {
+      feedback.textContent = 'Error al consultar. Verifique su conexión.';
+      feedback.className = 'field-hint is-error';
+    }
+  } finally {
+    window.__dni_lookup_in_progress = false;
+    btnBuscar.disabled = false;
+    btnBuscar.innerHTML = originalContent;
+  }
+}
+
+// Sistema de notificaciones: solo éxito va por toast, errores/avisos usan alerta inline
+function mostrarNotificacion(mensaje, tipo = 'info') {
+  if (tipo !== 'success') {
+    mostrarAlerta(mensaje, tipo === 'error' ? 'error' : 'warning');
+    return;
+  }
+
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${tipo}`;
+  toast.textContent = mensaje;
+  toast.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 30000;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    max-width: 350px;
+  `;
+  
+  toast.style.background = '#10b981';
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.animation = 'slideOut 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 7000);
+}
+
+// ============================================
+// MODAL DE INCIDENCIAS
+// ============================================
+
+let incidenciaSeleccionada = null;
+
+// Abrir modal de incidencias
+window.abrirModalIncidencia = function() {
+  // 🔍 VERIFICAR QUE HAY UN EQUIPO SELECCIONADO
+  const equipoId = document.getElementById('idEquipoInformatico')?.value;
+  if (!equipoId) {
+    mostrarNotificacion('⚠️ Primero debe seleccionar un equipo', 'warning');
+    return;
+  }
+  
+  // Resetear contexto del repeater
+  equipoRowIdContext = null;
+  incIdContext = null;
+  
+  // Resetear búsqueda de texto
+  const buscarIncidencia = document.getElementById('buscarIncidencia');
+  if (buscarIncidencia) buscarIncidencia.value = '';
+  
+  // Cargar lista de incidencias filtradas por tipo de equipo
+  filtrarIncidencias();
+  document.getElementById('modalBuscarIncidencia').style.display = 'flex';
+};
+
+// Cerrar modal de incidencias
+window.cerrarModalIncidencia = function() {
+  document.getElementById('modalBuscarIncidencia').style.display = 'none';
+};
+
+// Cargar lista de incidencias
+function cargarListaIncidencias() {
+  const lista = document.getElementById('listaIncidencias');
+  const incidencias = window.__INCIDENCIAS || [];
+  const categorias = window.__CATEGORIAS || [];
+  
+  const tipoSeleccionado = window.tipoEquipoSeleccionadoId;
+  if (!tipoSeleccionado) {
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <p>Primero seleccione un equipo</p>
+      </div>
+    `;
+    return;
+  }
+  
+  if (!incidencias || incidencias.length === 0) {
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <p>No hay incidencias registradas</p>
+      </div>
+    `;
+    return;
+  }
+
+  const obtenerTipoContexto = () => {
+    const parseId = (value) => {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+    };
+    if (equipoRowIdContext) {
+      const row = document.getElementById(equipoRowIdContext);
+      if (!row) return null;
+      const hiddenTipo = row.querySelector('.equipo-tipo-id');
+      const storedValor = hiddenTipo?.value ?? row.dataset.tipoEquipoId;
+      return parseId(storedValor);
+    }
+    return parseId(window.tipoEquipoSeleccionadoId);
+  };
+
+  const tipoContexto = obtenerTipoContexto();
+
+  if (!tipoContexto) {
+    const mensaje = equipoRowIdContext
+      ? 'Seleccione un equipo para esta fila antes de asignar incidencias.'
+      : 'Seleccione un equipo antes de buscar incidencias.';
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <p>${mensaje}</p>
+      </div>
+    `;
+    return;
+  }
+
+  console.log('  🧮 Tipo de equipo en contexto:', tipoContexto);
+  
+  // Crear mapa de categorías para lookup rápido
+  const categoriasMap = {};
+  categorias.forEach(cat => {
+    categoriasMap[cat.id] = cat.nombre;
+  });
+  
+  let html = '';
+  incidencias.forEach(inc => {
+    const categoriaNombre = categoriasMap[inc.categoria] || 'Sin categoría';
+    const isSelected = incidenciaSeleccionada && incidenciaSeleccionada.id === inc.id;
+    
+    html += `
+      <div class="modal-list-item ${isSelected ? 'selected' : ''}" 
+           data-id="${inc.id}" 
+           data-categoria="${inc.categoria}"
+           onclick="seleccionarIncidencia(${inc.id})">
+        <div class="item-header">
+          <span class="item-badge">${categoriaNombre}</span>
+        </div>
+        <div class="item-body">
+          <p class="item-description">${inc.descripcion}</p>
+        </div>
+        ${isSelected ? '<div class="item-check">✓</div>' : ''}
+      </div>
+    `;
+  });
+  
+  lista.innerHTML = html;
+}
+
+// Seleccionar incidencia
+window.seleccionarIncidencia = function(idIncidencia) {
+  const incidencias = window.__INCIDENCIAS || [];
+  const categorias = window.__CATEGORIAS || [];
+  
+  const incidencia = incidencias.find(i => i.id === idIncidencia);
+  if (!incidencia) return;
+  
+  const categoria = categorias.find(c => c.id === incidencia.categoria);
+  
+  incidenciaSeleccionada = {
+    id: incidencia.id,
+    descripcion: incidencia.descripcion,
+    categoria: categoria ? categoria.nombre : 'Sin categoría',
+    idCategoria: incidencia.categoria
+  };
+  
+  // Actualizar campos del formulario principal
+  const incidenciaHidden = document.getElementById('idIncidencia');
+  if (incidenciaHidden) {
+    incidenciaHidden.value = incidencia.id;
+    incidenciaHidden.dataset.descripcion = incidencia.descripcion;
+  }
+  const incidenciaTexto = document.getElementById('incidenciaSeleccionada');
+  if (incidenciaTexto) {
+    incidenciaTexto.value = incidencia.descripcion;
+  }
+  
+  // Mostrar información de la incidencia seleccionada
+  const infoCard = document.getElementById('infoIncidenciaSeleccionada');
+  const categoriaEl = document.getElementById('incidencia-categoria');
+  const descripcionEl = document.getElementById('incidencia-descripcion');
+  if (infoCard && categoriaEl && descripcionEl) {
+    categoriaEl.textContent = incidenciaSeleccionada.categoria;
+    descripcionEl.textContent = incidencia.descripcion;
+    infoCard.classList.remove('hidden');
+  }
+  
+  // Cerrar modal
+  cerrarModalIncidencia();
+  
+  // Notificar
+  mostrarNotificacion('Incidencia seleccionada correctamente', 'success');
+
+  if (typeof window.actualizarResumen === 'function') {
+    window.actualizarResumen();
+  }
+};
+
+// Filtrar incidencias - VERSIÓN MEJORADA (solo por tipo de equipo y búsqueda de texto)
+window.filtrarIncidencias = function() {
+  const textoBusqueda = document.getElementById('buscarIncidencia').value.toLowerCase().trim();
+  const lista = document.getElementById('listaIncidencias');
+  
+  const incidencias = window.__INCIDENCIAS || [];
+  const categorias = window.__CATEGORIAS || [];
+  
+  console.log('🔍 filtrarIncidencias() llamado');
+  console.log('  📋 Total incidencias en window.__INCIDENCIAS:', incidencias.length);
+  console.log('  🔤 Búsqueda de texto:', textoBusqueda || '(sin búsqueda)');
+  
+  if (!incidencias || incidencias.length === 0) {
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <p>No hay incidencias registradas</p>
+      </div>
+    `;
+    return;
+  }
+  
+  // 🔧 Función para obtener el tipo de equipo en contexto
+  const obtenerTipoContexto = () => {
+    const parseId = (value) => {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+    };
+    if (equipoRowIdContext) {
+      const row = document.getElementById(equipoRowIdContext);
+      if (!row) return null;
+      const hiddenTipo = row.querySelector('.equipo-tipo-id');
+      const storedValor = hiddenTipo?.value ?? row.dataset.tipoEquipoId;
+      return parseId(storedValor);
+    }
+    return parseId(window.tipoEquipoSeleccionadoId);
+  };
+
+  const tipoContexto = obtenerTipoContexto();
+
+  if (!tipoContexto) {
+    const mensaje = equipoRowIdContext
+      ? 'Seleccione un equipo para esta fila antes de asignar incidencias.'
+      : 'Seleccione un equipo antes de buscar incidencias.';
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <p>${mensaje}</p>
+      </div>
+    `;
+    return;
+  }
+
+  console.log('  🧮 Tipo de equipo en contexto:', tipoContexto);
+  
+  // Crear mapa de categorías
+  const categoriasMap = {};
+  categorias.forEach(cat => {
+    categoriasMap[cat.id] = cat.nombre;
+  });
+  
+  // Filtrar incidencias por tipo y texto
+  const incidenciasFiltradas = incidencias.filter(inc => {
+    const incTipoId = typeof inc.tipoEquipo === 'number'
+      ? inc.tipoEquipo
+      : Number.parseInt(inc.tipoEquipo, 10);
+    const matchTipo = Number.isFinite(incTipoId) && incTipoId === tipoContexto;
+    const matchTexto = !textoBusqueda || inc.descripcion.toLowerCase().includes(textoBusqueda);
+    return matchTipo && matchTexto;
+  });
+  
+  // Renderizar resultados
+  if (incidenciasFiltradas.length === 0) {
+    lista.innerHTML = `
+      <div class="modal-list-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <p>No se encontraron incidencias para este equipo</p>
+        <small style="color: #6b7280; margin-top: 8px; display: block;">
+          ${textoBusqueda ? `Búsqueda: "${textoBusqueda}"` : 'Intente con otro término'}
+        </small>
+      </div>
+    `;
+    return;
+  }
+  
+  // Construir HTML con las incidencias filtradas
+  let html = '';
+  incidenciasFiltradas.forEach(inc => {
+    const categoriaNombre = categoriasMap[inc.categoria] || 'Sin categoría';
+    const isSelected = incidenciaSeleccionada && incidenciaSeleccionada.id === inc.id;
+    
+    // Resaltar texto buscado
+    let descripcionHTML = inc.descripcion;
+    if (textoBusqueda) {
+      const regex = new RegExp(`(${textoBusqueda})`, 'gi');
+      descripcionHTML = descripcionHTML.replace(regex, '<mark style="background: #fef08a; padding: 2px 4px; border-radius: 3px;">$1</mark>');
+    }
+    
+    html += `
+      <div class="modal-list-item ${isSelected ? 'selected' : ''}" 
+           data-id="${inc.id}" 
+           data-categoria="${inc.categoria}"
+           onclick="${equipoRowIdContext && incIdContext ? `seleccionarIncidenciaRepeater(${inc.id})` : `seleccionarIncidencia(${inc.id})`}">
+        <div class="item-header">
+          <span class="item-badge">${categoriaNombre}</span>
+        </div>
+        <div class="item-body">
+          <p class="item-description">${descripcionHTML}</p>
+        </div>
+        ${isSelected ? '<div class="item-check">✓</div>' : ''}
+      </div>
+    `;
+  });
+  
+  lista.innerHTML = html;
+  
+  // Mostrar contador de resultados
+  console.log(`✅ Mostrando: ${incidenciasFiltradas.length} de ${incidencias.length} incidencias`);
+};
+
+// Variables globales para contexto del repeater
+let equipoRowIdContext = null;
+let incIdContext = null;
+
+// Abrir modal de incidencia para repeater
+window.abrirModalIncidenciaRepeater = function(equipoRowId, incId) {
+  equipoRowIdContext = equipoRowId;
+  incIdContext = incId;
+  
+  // Resetear búsqueda
+  const buscarIncidencia = document.getElementById('buscarIncidencia');
+  if (buscarIncidencia) buscarIncidencia.value = '';
+  
+  // Usar la misma función de filtrado
+  filtrarIncidencias();
+  
+  // Mostrar modal
+  document.getElementById('modalBuscarIncidencia').style.display = 'flex';
+};
+
+// Cargar lista de incidencias para repeater
+// Seleccionar incidencia para repeater
+window.seleccionarIncidenciaRepeater = function(idIncidencia) {
+  if (!equipoRowIdContext || !incIdContext) {
+    mostrarNotificacion('Error: contexto de selección perdido', 'error');
+    return;
+  }
+  
+  const incidencias = window.__INCIDENCIAS || [];
+  const categorias = window.__CATEGORIAS || [];
+  
+  const incidencia = incidencias.find(i => i.id === idIncidencia);
+  if (!incidencia) return;
+  
+  const categoria = categorias.find(c => c.id === incidencia.categoria);
+  
+  // Encontrar el elemento de incidencia en el repeater
+  const incidenciaInput = document.querySelector(`input[data-inc-id="${incIdContext}"]`);
+  const incidenciaHidden = document.querySelector(`input[data-inc-id="${incIdContext}"][type="hidden"]`);
+  
+  if (incidenciaInput) {
+    incidenciaInput.value = incidencia.descripcion;
+  }
+  
+  if (incidenciaHidden) {
+    incidenciaHidden.value = incidencia.id;
+    incidenciaHidden.dataset.descripcion = incidencia.descripcion;
+  }
+  
+  // Cerrar modal
+  cerrarModalIncidencia();
+  
+  // Limpiar contexto
+  equipoRowIdContext = null;
+  incIdContext = null;
+  
+  // Notificar
+  mostrarNotificacion('Incidencia seleccionada correctamente', 'success');
+
+  if (typeof window.actualizarResumen === 'function') {
+    window.actualizarResumen();
+  }
+};
+
+// Event listener para el botón de búsqueda
+document.addEventListener('DOMContentLoaded', function() {
+  const btnBuscarIncidencia = document.getElementById('btnBuscarIncidencia');
+  if (btnBuscarIncidencia) {
+    btnBuscarIncidencia.addEventListener('click', abrirModalIncidencia);
+  }
+  
+  // Pre-cargar incidencia si estamos en modo edición
+  {% if recepcion and recepcion.idIncidencia %}
+  const incidencias = window.__INCIDENCIAS || [];
+  const categorias = window.__CATEGORIAS || [];
+  const incidenciaEdit = incidencias.find(i => i.id === {{ recepcion.idIncidencia.idIncidencia }});
+  
+  if (incidenciaEdit) {
+    const categoriaEdit = categorias.find(c => c.id === incidenciaEdit.categoria);
+    incidenciaSeleccionada = {
+      id: incidenciaEdit.id,
+      descripcion: incidenciaEdit.descripcion,
+      categoria: categoriaEdit ? categoriaEdit.nombre : 'Sin categoría',
+      idCategoria: incidenciaEdit.categoria
+    };
+    
+    const incidenciaTexto = document.getElementById('incidenciaSeleccionada');
+    if (incidenciaTexto) incidenciaTexto.value = incidenciaEdit.descripcion;
+    const categoriaEl = document.getElementById('incidencia-categoria');
+    const descripcionEl = document.getElementById('incidencia-descripcion');
+    const infoCard = document.getElementById('infoIncidenciaSeleccionada');
+    if (categoriaEl) categoriaEl.textContent = incidenciaSeleccionada.categoria;
+    if (descripcionEl) descripcionEl.textContent = incidenciaEdit.descripcion;
+    if (infoCard) infoCard.classList.remove('hidden');
+  }
+  {% endif %}
+  
+  // Pre-cargar datos del personal en modo edición
+  {% if recepcion %}
+  if (window.__RECEPCION_DATA) {
+    const setInputValue = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && typeof value !== 'undefined') {
+        el.value = value ?? '';
+      }
+    };
+    const setTextValue = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = value ?? '-';
+      }
+    };
+    const showCard = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    };
+
+    const jefe = window.__RECEPCION_DATA.jefe;
+    if (jefe && jefe.dni) {
+      const jefeNombre = `${jefe.nombres || ''} ${jefe.apellidoPaterno || ''} ${jefe.apellidoMaterno || ''}`.trim();
+      setInputValue('jefeSeleccionado', jefeNombre);
+      setInputValue('dni_jefe', jefe.dni);
+      setTextValue('mostrarNombresJefe', jefe.nombres);
+      setTextValue('mostrarApellidoPJefe', jefe.apellidoPaterno);
+      setTextValue('mostrarApellidoMJefe', jefe.apellidoMaterno);
+      setTextValue('mostrarDniJefe', jefe.dni);
+      setTextValue('mostrarCargoJefe', jefe.cargo);
+      setTextValue('mostrarAreaJefe', jefe.area);
+      setTextValue('mostrarTelefonoJefe', jefe.telefono);
+      setTextValue('mostrarCorreoJefe', jefe.correo);
+      showCard('infoJefe');
+    }
+    
+    const envia = window.__RECEPCION_DATA.envia;
+    if (envia && envia.dni) {
+      const enviaNombre = `${envia.nombres || ''} ${envia.apellidoPaterno || ''} ${envia.apellidoMaterno || ''}`.trim();
+      setInputValue('empleadoSeleccionado', enviaNombre);
+      setInputValue('dni_envia', envia.dni);
+      setTextValue('mostrarNombresEnvia', envia.nombres);
+      setTextValue('mostrarApellidosEnvia', `${envia.apellidoPaterno || ''} ${envia.apellidoMaterno || ''}`.trim());
+      setTextValue('mostrarDniEnvia', envia.dni);
+      setTextValue('mostrarCargoEnvia', envia.cargo);
+      setTextValue('mostrarAreaEnvia', envia.area);
+      setTextValue('mostrarTelefonoEnvia', envia.telefono);
+      setTextValue('mostrarCorreoEnvia', envia.correo);
+      showCard('infoPersonalEnvia');
+    }
+    
+    const area = window.__RECEPCION_DATA.area;
+    if (area && area.id) {
+      setInputValue('areaSeleccionada', area.nombre);
+      setInputValue('idAreaRecepcion', area.id);
+      setTextValue('mostrarAreaNombre', area.nombre);
+      showCard('infoArea');
+    }
+  }
+  {% endif %}
+});
+
+</script>
+<style>
+/* Modal de confirmación */
+#modalConfirmacion .modal-dialog {
+  animation: fadeInScale 0.3s ease;
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+#modalConfirmacion .btn-modal.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+#modalConfirmacion .btn-modal.secondary:hover {
+  background: #e5e7eb;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes slideIn {
+  from { transform: translateX(400px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(400px); opacity: 0; }
+}
+
+/* Tarjetas compactas de información */
+/* Diseño profesional limpio - Cards tipo React/Next.js */
+.data-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0;
+  margin-top: 1rem;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease;
+}
+
+.data-card:hover {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+}
+
+.data-card-header {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.data-card-body {
+  padding: 1rem;
+}
+
+.data-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.data-row:last-child {
+  border-bottom: none;
+}
+
+.data-key {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.data-value {
+  font-size: 0.875rem;
+  color: #0f172a;
+  font-weight: 400;
+}
+
+#infoEquipoSeleccionado {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.info-equipo-wrapper {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.info-equipo-details {
+  flex: 1;
+  min-width: 240px;
+}
+
+.info-equipo-media {
+  width: 160px;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+
+.info-equipo-img {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  border-radius: 16px;
+  border: 2px solid #e2e8f0;
+  background: #ffffff;
+  padding: 10px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.info-equipo-img-placeholder {
+  width: 160px;
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 2px dashed #cbd5f5;
+  border-radius: 16px;
+  color: #94a3b8;
+}
+
+.info-equipo-img-placeholder__icon {
+  font-size: 1.8rem;
+  margin-bottom: 0.35rem;
+}
+
+.info-equipo-img-placeholder__text {
+  font-size: 0.85rem;
+  text-align: center;
+  font-weight: 600;
+}
+</style>
+<script src="{% static 'js/recepcion_form.js' %}?v=20251119-area"></script>
+{% endblock extra_js %}

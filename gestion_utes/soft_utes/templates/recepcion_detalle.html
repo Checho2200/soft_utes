@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Recepción de Equipo {{ recepcion.CodigoRecepcion }}{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/reception-detail.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<div class="reception-detail-page">
+  <header class="reception-detail-header">
+    <div class="reception-detail-header__info">
+      <span class="reception-detail-badge">Recepción de equipo</span>
+      <h1>{{ recepcion.CodigoRecepcion }}</h1>
+      <p>Registrada el {{ recepcion.fechaDeRecepcion|date:"d/m/Y" }}</p>
+    </div>
+    <div class="reception-detail-header__meta">
+      <div class="reception-detail-header__actions">
+        <a href="{% url 'generar_nota_recepcion_pdf' recepcion.idRecepcionEquipo %}" class="reception-detail-button reception-detail-button--primary" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+            <line x1="9" y1="17" x2="15" y2="17"></line>
+          </svg>
+          Generar PDF
+        </a>
+        <a href="{% url 'listar_recepciones' %}" class="reception-detail-button reception-detail-button--ghost">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Información del Documento y Establecimiento en una sola tarjeta -->
+  <section class="reception-detail-card">
+    <h2 class="reception-detail-card__title">📄 Datos Generales</h2>
+    <div class="reception-detail-grid">
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Código de Recepción</span>
+        <span class="reception-detail-item__value"><strong>{{ recepcion.CodigoRecepcion }}</strong></span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Fecha de Recepción</span>
+        <span class="reception-detail-item__value">{{ recepcion.fechaDeRecepcion|date:"d/m/Y" }}</span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Tipo de Documento</span>
+        <span class="reception-detail-item__value">{{ recepcion.idDocumento.idTipoDocumento.nombreTipoDocumento }}</span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Código de Documento</span>
+        <span class="reception-detail-item__value"><strong>{{ recepcion.idDocumento.codigoDocumento }}</strong></span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Fecha del Documento</span>
+        <span class="reception-detail-item__value">{{ recepcion.idDocumento.fechaDeDocumento|date:"d/m/Y" }}</span>
+      </div>
+      <div class="reception-detail-item reception-detail-item--full">
+        <span class="reception-detail-item__label">Asunto</span>
+        <span class="reception-detail-item__value">{{ recepcion.idDocumento.asuntoDocumento }}</span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Establecimiento de Procedencia</span>
+        <span class="reception-detail-item__value"><strong>{{ recepcion.idEstablecimiento.NombreEstablecimiento }}</strong></span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Microred</span>
+        <span class="reception-detail-item__value">
+          {% if recepcion.idEstablecimiento.idMicroRed %}
+            {{ recepcion.idEstablecimiento.idMicroRed.nombreMicroRed }}
+          {% else %}
+            —
+          {% endif %}
+        </span>
+      </div>
+      <div class="reception-detail-item">
+        <span class="reception-detail-item__label">Área solicitante</span>
+        <span class="reception-detail-item__value">
+          {% if recepcion.idAreaProcedencia %}
+            {{ recepcion.idAreaProcedencia.areaNombre }}
+          {% else %}
+            —
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Personal involucrado en una sola tarjeta compacta -->
+  <section class="reception-detail-card">
+    <h2 class="reception-detail-card__title">👥 Personal Involucrado</h2>
+    
+    <!-- Jefe que Autoriza -->
+    <div class="reception-detail-subsection">
+      <h3 class="reception-detail-subsection__title">👔 Jefe que Autoriza</h3>
+      {% if recepcion.idPersonalJefe %}
+      <div class="reception-detail-grid reception-detail-grid--compact">
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Nombre</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalJefe.Nombres }} {{ recepcion.idPersonalJefe.ApellidoPaterno }} {{ recepcion.idPersonalJefe.ApellidoMaterno }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">DNI</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalJefe.dni }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Cargo</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalJefe.idCargo.Descripcion }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Área</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalJefe.idArea.areaNombre }}</span>
+        </div>
+      </div>
+      {% else %}
+      <p class="reception-detail-message">No registrado</p>
+      {% endif %}
+    </div>
+
+    <!-- Personal que Envía -->
+    <div class="reception-detail-subsection">
+      <h3 class="reception-detail-subsection__title">📤 Personal que Envía</h3>
+      {% if recepcion.idPersonalEnvia %}
+      <div class="reception-detail-grid reception-detail-grid--compact">
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Nombre</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalEnvia.Nombres }} {{ recepcion.idPersonalEnvia.ApellidoPaterno }} {{ recepcion.idPersonalEnvia.ApellidoMaterno }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">DNI</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalEnvia.dni }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Cargo</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalEnvia.idCargo.Descripcion }}</span>
+        </div>
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Área</span>
+          <span class="reception-detail-item__value">{{ recepcion.idPersonalEnvia.idArea.areaNombre }}</span>
+        </div>
+      </div>
+      {% else %}
+      <p class="reception-detail-message">No registrado</p>
+      {% endif %}
+    </div>
+
+    <!-- Contacto -->
+    {% if recepcion.WhatsApp or recepcion.correoEmergencia %}
+    <div class="reception-detail-subsection">
+      <h3 class="reception-detail-subsection__title">📞 Contacto de Emergencia</h3>
+      <div class="reception-detail-grid reception-detail-grid--compact">
+        {% if recepcion.WhatsApp %}
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">WhatsApp</span>
+          <span class="reception-detail-item__value">{{ recepcion.WhatsApp }}</span>
+        </div>
+        {% endif %}
+        {% if recepcion.correoEmergencia %}
+        <div class="reception-detail-item">
+          <span class="reception-detail-item__label">Correo de Emergencia</span>
+          <span class="reception-detail-item__value">{{ recepcion.correoEmergencia }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Equipos e Incidencias -->
+  <section class="reception-detail-card reception-detail-card--list">
+    <h2 class="reception-detail-card__title">💻 Equipos e Incidencias ({{ equipos_agrupados|length }} equipo{{ equipos_agrupados|length|pluralize }})</h2>
+    {% if equipos_agrupados %}
+    <div class="reception-detail-equipment-list">
+      {% for equipo, detalles in equipos_agrupados.items %}
+      <article class="reception-detail-equipment">
+        <div class="reception-detail-equipment__header">
+          <h3>{{ equipo.nombreEquipoInformatico }}</h3>
+          <span class="reception-detail-equipment__badge">{{ detalles|length }} incidencia{{ detalles|length|pluralize }}</span>
+        </div>
+
+        <!-- Detalles técnicos del equipo PRIMERO -->
+        <div class="reception-detail-equipment__body">
+          {% if equipo.idModelo and equipo.idModelo.Imagen %}
+          <div class="reception-detail-equipment__media">
+            <img src="{{ equipo.idModelo.Imagen.url }}" alt="Imagen del modelo de {{ equipo.nombreEquipoInformatico }}" loading="lazy" width="180" height="180">
+          </div>
+          {% else %}
+          <div class="reception-detail-equipment__media reception-detail-equipment__media--empty">
+            <span class="reception-detail-equipment__media-icon">🖼️</span>
+            <span class="reception-detail-equipment__media-text">Sin imagen del modelo</span>
+          </div>
+          {% endif %}
+
+          <dl class="reception-detail-equipment__grid">
+            <div>
+              <dt>Tipo de Equipo</dt>
+              <dd>{{ equipo.idTipoEquipo.nombre|default:'—' }}</dd>
+            </div>
+            {% if equipo.idModelo %}
+            <div>
+              <dt>Marca</dt>
+              <dd>{{ equipo.idModelo.idMarca.nombreMarca }}</dd>
+            </div>
+            <div>
+              <dt>Modelo</dt>
+              <dd>{{ equipo.idModelo.nombreModelo }}</dd>
+            </div>
+            {% endif %}
+            {% if equipo.numeroSerie %}
+            <div>
+              <dt>Número de Serie</dt>
+              <dd>{{ equipo.numeroSerie }}</dd>
+            </div>
+            {% endif %}
+            {% if equipo.codigoPatrimonial %}
+            <div>
+              <dt>Código Patrimonial</dt>
+              <dd>{{ equipo.codigoPatrimonial }}</dd>
+            </div>
+            {% endif %}
+            {% with sticker=detalles.0.stickerId %}
+            {% if sticker %}
+            <div>
+              <dt>ID Sticker</dt>
+              <dd>{{ sticker }}</dd>
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% if equipo.estado %}
+            <div>
+              <dt>Estado</dt>
+              <dd><span class="reception-detail-status reception-detail-status--{{ equipo.estado|slugify }}">{{ equipo.estado }}</span></dd>
+            </div>
+            {% endif %}
+          </dl>
+        </div>
+        
+        <!-- Incidencias del equipo DESPUÉS -->
+        <div class="reception-detail-incidences-section">
+          <h4 class="reception-detail-incidences-title">🚨 Incidencias Reportadas</h4>
+          <div class="reception-detail-incidences-list">
+            {% for detalle in detalles %}
+            <div class="reception-detail-equipment__incidence">
+              <span class="reception-detail-equipment__category">{{ detalle.idIncidencia.idCategoria.nombreCategoria }}</span>
+              <span class="reception-detail-equipment__description">{{ detalle.idIncidencia.descripcionIncidencia }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="reception-detail-message">No se registraron equipos en esta recepción.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock content %}

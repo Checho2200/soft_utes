@@ -8,16 +8,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'estilos.css' %}">
+  <link rel="stylesheet" href="{% static 'topb.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
   <!-- Topbar -->
-  {% include 'topbar_usuario.html' %}
+  {% include 'topbar.html' %}
 
   <!-- Layout Container -->
   <div class="layout-container">
     <!-- Sidebar -->
-    {% include 'sidebar_usuario.html' %}
+    {% include 'sidebar.html' %}
 
     <!-- Main Content -->
     <main class="main-content">
@@ -25,7 +27,7 @@
     </main>
   </div>
 
-  <script src="{% static 'js/layout.js' %}"></script>
+  <script src="{% static 'js/topbar.js' %}"></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

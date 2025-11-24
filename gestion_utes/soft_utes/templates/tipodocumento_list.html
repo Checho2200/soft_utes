@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tipos de Documento{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/module-manager.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container module-shell">
+  <div class="module-shell__header">
+    <div class="module-shell__title">
+      <h1>Tipos de Documento</h1>
+      <p>Gestiona los tipos usados en recepciones y órdenes.</p>
+    </div>
+    <div class="module-shell__actions">
+      <button id="btnNuevoTipo" type="button" class="module-button module-button--primary">
+        <i class="fas fa-plus"></i>
+        Nuevo tipo
+      </button>
+    </div>
+  </div>
+
+  <div id="formTipoDocumento" class="module-card module-form" style="display: none;">
+    <div class="module-card__head">
+      <h2>Registrar tipo de documento</h2>
+      <span class="module-inline-info">
+        <i class="fas fa-info-circle"></i>
+        Completa el nombre tal como aparece en los oficios.</span>
+    </div>
+    <form id="formularioTipoDocumento" method="POST" action="{% url 'listar_tipos_documento' %}">
+      {% csrf_token %}
+      <input type="hidden" id="idTipoDocumento" name="idTipoDocumento">
+
+      <div class="module-form-grid">
+        <div class="module-form">
+          <label for="nombreTipoDocumento">Nombre del tipo *</label>
+          <input type="text" id="nombreTipoDocumento" name="nombreTipoDocumento" class="module-input" required placeholder="Ej: Oficio, Informe, Acta">
+        </div>
+      </div>
+
+      <div class="module-form__actions">
+        <button type="submit" class="module-button module-button--primary">
+          <i class="fas fa-save"></i>
+          Guardar
+        </button>
+        <button type="button" id="btnCancelar" class="module-button module-button--ghost">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="module-card">
+    <div class="module-card__head">
+      <div>
+        <h2>Tipos de documento registrados</h2>
+        <span class="module-inline-info">
+          <i class="fas fa-database"></i>
+          Total: {{ tipos_documento|length }}
+        </span>
+      </div>
+      <div class="module-filter-bar">
+        <div class="module-filter-group">
+          <label for="mostrar">Mostrar</label>
+          <select id="mostrar" class="module-select">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+          <span>registros</span>
+        </div>
+        <div class="module-filter-group">
+          <input type="text" id="buscarTipos" class="module-input module-search" placeholder="Buscar...">
+          <select id="filtroEstado" class="module-select">
+            <option value="">Todos los estados</option>
+            <option value="activo">ACTIVO</option>
+            <option value="inactivo">INACTIVO</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-table-wrapper">
+      <table class="module-table equipos-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th>Operaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tipo in tipos_documento %}
+          <tr>
+            <td>#{{ tipo.idTipoDocumento }}</td>
+            <td><strong>{{ tipo.nombreTipoDocumento }}</strong></td>
+            <td><span class="estado activo">ACTIVO</span></td>
+            <td>
+              <div class="module-actions">
+                <button type="button"
+                        class="module-button module-button--ghost editar-btn"
+                        data-id="{{ tipo.idTipoDocumento }}"
+                        data-nombre="{{ tipo.nombreTipoDocumento }}">
+                  <i class="fas fa-pen"></i>
+                  Editar
+                </button>
+                <form method="post"
+                      action="{% url 'eliminar_tipo_documento' tipo.idTipoDocumento %}"
+                      onsubmit="return confirm('¿Eliminar este tipo de documento definitivamente?');">
+                  {% csrf_token %}
+                  <button type="submit" class="module-button module-button--danger">
+                    <i class="fas fa-trash"></i>
+                    Eliminar
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4">
+              <div class="module-empty">
+                <i class="fas fa-folder-open fa-lg"></i>
+                <h3>No hay tipos de documento registrados</h3>
+                <p>Registra el primer tipo para poder vincular recepciones.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="module-pagination">
+      <p id="infoRegistros"></p>
+      <div class="module-pagination__controls" id="paginacion"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/tipodocumento.js' %}"></script>
+{% endblock %}

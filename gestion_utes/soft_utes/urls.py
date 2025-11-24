@@ -1,5 +1,7 @@
 from django.urls import path
 from . import views
+from .views import api_dni
+from .view_modules.export_views import exportar_recepciones_excel
 
 urlpatterns = [
 
@@ -65,6 +67,13 @@ urlpatterns = [
     path('api/caracteristicas-por-tipo/<int:tipo_id>/', views.caracteristicas_por_tipo, name='caracteristicas_por_tipo'),
     path('tipo-componente/reactivar/<int:idTipoComponente>/', views.reactivar_tipocomponente, name='tipocomponente_reactivar'),
 
+    # URLs para Microredes
+    path('microredes/', views.listar_microredes, name='listar_microredes'),
+    path('microredes/crear/', views.crear_microred, name='crear_microred'),
+    path('microredes/editar/<int:idMicroRed>/', views.editar_microred, name='editar_microred'),
+    path('microredes/eliminar/<int:idMicroRed>/', views.eliminar_microred, name='eliminar_microred'),
+    path('microredes/reactivar/<int:idMicroRed>/', views.reactivar_microred, name='reactivar_microred'),
+
     # URLs para Establecimientos
     path('establecimientos/', views.listar_establecimientos, name='listar_establecimientos'),
     path('establecimientos/crear/', views.crear_establecimiento, name='crear_establecimiento'),
@@ -100,6 +109,11 @@ urlpatterns = [
     path('personal/eliminar/<int:id>/', views.eliminar_personal, name='eliminar_personal'),
     path('personal/asignar-usuario/', views.asignar_usuario, name='asignar_usuario'),
     path('personal/reactivar/<int:id>/', views.reactivar_personal, name='personal_reactivar'),
+    
+    # API de validación en tiempo real
+    path('api/validar-dni/<str:dni>/', views.validar_dni_unico, name='validar_dni_unico'),
+    path('api/validar-correo/', views.validar_correo_unico, name='validar_correo_unico'),
+    path('api/validar-telefono/', views.validar_telefono_unico, name='validar_telefono_unico'),
 
     # ---------------------- FORMATOS ----------------------
     path('formatos/', views.listar_formatos, name='listar_formatos'),
@@ -137,5 +151,78 @@ urlpatterns = [
 
     path('componentes/exportar-excel/', views.exportar_componentes_excel, name='exportar_componentes_excel'),
     path('exportar-equipos-excel/', views.exportar_equipos_excel, name='exportar_equipos_excel'),
+
+
+
+    # ---------------------- API PARA DNI ----------------------
+    path('api/dni/<str:dni>/', api_dni, name='api_dni'),
+    # ----------------------  ----------------------
+
+    # ---------------------- RECEPCIONES ----------------------
+    path('recepciones/', views.listar_recepciones, name='listar_recepciones'),
+    path('recepciones/crear/', views.crear_recepcion, name='crear_recepcion'),
+    path('recepciones/<int:id_recepcion>/', views.detalle_recepcion, name='detalle_recepcion'),
+    path('recepciones/<int:id_recepcion>/pdf/', views.generar_nota_recepcion_pdf, name='generar_nota_recepcion_pdf'),
+    path('recepciones/editar/<int:id_recepcion>/', views.editar_recepcion, name='editar_recepcion'),
+    path('recepciones/eliminar/<int:id_recepcion>/', views.eliminar_recepcion, name='eliminar_recepcion'),
+    path('recepciones/exportar-excel/', exportar_recepciones_excel, name='exportar_recepciones_excel'),
+    
+    # ELIMINADO: URLs de JefeEstablecimiento - ahora se usa Personal con cargo correspondiente
+    
+    # APIs auxiliares
+    path('api/personal-por-dni/<str:dni>/', views.personal_por_dni, name='personal_por_dni'),
+    path('api/personal/', views.api_personal_activos, name='api_personal_activos'),
+    path('api/personal-jefes/', views.api_personal_jefes, name='api_personal_jefes'),
+    path('api/personal-receptores/', views.api_personal_receptores, name='api_personal_receptores'),
+    path('api/incidencias-categoria/<int:id_categoria>/', views.incidencias_por_categoria, name='incidencias_por_categoria'),
+    path('api/incidencias-tipo-equipo/<int:id_tipo>/', views.incidencias_por_tipo_equipo, name='incidencias_por_tipo_equipo'),
+    path('api/recepciones/<int:id_recepcion>/pdf-links/', views.api_pdf_links_recepcion, name='api_pdf_links_recepcion'),
+
+    # ---------------------- CRUD TIPOS DE DOCUMENTO ----------------------
+    path('tipos-documento/', views.listar_tipos_documento, name='listar_tipos_documento'),
+    path('tipos-documento/crear/', views.crear_tipo_documento, name='crear_tipo_documento'),
+    path('tipos-documento/eliminar/<int:id_tipo>/', views.eliminar_tipo_documento, name='eliminar_tipo_documento'),
+
+    # ---------------------- CRUD CATEGORÍAS ----------------------
+    path('categorias/', views.listar_categorias, name='listar_categorias'),
+    path('categorias/crear/', views.crear_categoria, name='crear_categoria'),
+    path('categorias/eliminar/<int:id_categoria>/', views.eliminar_categoria, name='eliminar_categoria'),
+
+    # ---------------------- CRUD INCIDENCIAS ----------------------
+    path('incidencias/', views.listar_incidencias, name='listar_incidencias'),
+    path('incidencias/crear/', views.crear_incidencia, name='crear_incidencia'),
+    path('incidencias/eliminar/<int:id_incidencia>/', views.eliminar_incidencia, name='eliminar_incidencia'),
+
+    # CATÁLOGOS DE TRATAMIENTOS
+    path('diagnosticos/', views.listar_diagnosticos_catalogo, name='listar_diagnosticos_catalogo'),
+    path('soluciones/', views.listar_soluciones_catalogo, name='listar_soluciones_catalogo'),
+    path('recomendaciones/', views.listar_recomendaciones_catalogo, name='listar_recomendaciones_catalogo'),
+
+    # ---------------------- SISTEMA DE ÓRDENES DE SERVICIO ----------------------
+    path('ordenes-servicio/', views.listar_ordenes_servicio, name='listar_ordenes_servicio'),
+    path('ordenes-servicio/crear/', views.crear_orden_servicio, name='crear_orden_servicio'),
+    path('ordenes-servicio/<int:id_orden>/', views.detalle_orden_servicio, name='detalle_orden_servicio'),
+    path('ordenes-servicio/<int:id_orden>/gestionar/', views.gestionar_orden_servicio, name='gestionar_orden_servicio'),
+    path('ordenes-servicio/<int:id_orden>/eliminar/', views.eliminar_orden_servicio, name='eliminar_orden_servicio'),
+    path('ordenes-servicio/<int:id_orden>/pdf/', views.generar_orden_servicio_pdf, name='generar_orden_servicio_pdf'),
+    path('ordenes-servicio/<int:id_orden>/pdf-links/', views.api_pdf_links_orden, name='api_pdf_links_orden'),
+    path('ordenes-servicio/detalle/<int:id_detalle>/analisis/', views.analisis_inteligente_orden, name='analisis_inteligente_orden'),
+    path('ordenes-servicio/detalle/<int:id_detalle>/pdf-links/', views.api_pdf_links_detalle, name='api_pdf_links_detalle'),
+    
+    # PDFs por equipo individual (DetalleOrdenServicio)
+    path('ordenes-servicio/equipo/<int:id_detalle>/pdf/', views.generar_pdf_equipo, name='generar_pdf_equipo'),
+    path('ordenes-servicio/equipo/<int:id_detalle>/acta/', views.generar_acta_equipo, name='generar_acta_equipo'),
+    
+    # =================== ESTADOS DE SERVICIO ===================
+    path('estados-servicio/', views.listar_estados_servicio, name='listar_estados_servicio'),
+    path('estados-servicio/crear/', views.crear_estado_servicio, name='crear_estado_servicio'),
+    path('estados-servicio/activar/<int:id_estado>/', views.activar_estado_servicio, name='activar_estado_servicio'),
+    path('estados-servicio/eliminar/<int:id_estado>/', views.eliminar_estado_servicio, name='eliminar_estado_servicio'),
+    path('estados-servicio/borrar/<int:id_estado>/', views.borrar_estado_servicio, name='borrar_estado_servicio'),
+
+    # =================== GENERACIÓN DE PDFs CON CLOUDINARY ===================
+    path('api/pdf-cloudinary/orden/<int:id_orden>/', views.generar_pdf_orden_cloudinary, name='generar_pdf_orden_cloudinary'),
+    path('api/pdf-cloudinary/acta/<int:id_orden>/', views.generar_pdf_acta_cloudinary, name='generar_pdf_acta_cloudinary'),
+    path('api/pdf-cloudinary/recepcion/<int:id_recepcion>/', views.generar_pdf_recepcion_cloudinary, name='generar_pdf_recepcion_cloudinary'),
 
 ]

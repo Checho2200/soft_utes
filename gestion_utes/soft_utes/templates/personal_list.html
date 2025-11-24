@@ -1,320 +1,267 @@
 {% extends base_template %}
 {% load static %}
 
-{% block title %}Gestión de Personal{% endblock %}
+{% block title %}Gestión de Personal{% endblock title %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'estilos_formularios_personal.css' %}">
-<link rel="stylesheet" href="{% static 'extras.css' %}">
-<style>
-  #formPersonal {
-    display: none;
-  }
-  .pagination {
-    display: flex;
-    gap: 8px;
-    margin-top: 15px;
-    justify-content: center;
-  }
-  .pagination button {
-    padding: 5px 12px;
-    border: none;
-    border-radius: 5px;
-    background: #e2e8f0;
-    cursor: pointer;
-  }
-  .pagination button.active {
-    background: #2b6cb0;
-    color: white;
-    font-weight: bold;
-  }
-</style>
-{% endblock %}
+<link rel="stylesheet" href="{% static 'css/personal.css' %}">
+{% endblock extra_css %}
 
 {% block content %}
-<div class="container">
-  <div class="form-top">
-    <h1>Personal</h1>
-  </div>
+<div class="personal-page">
+  <header class="personal-header">
+    <div class="personal-heading">
+      <h1>Gestión de Personal</h1>
+      <p>Administra los registros del equipo y mantén la información siempre actualizada.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="toggleFormButton">Nuevo personal</button>
+  </header>
 
-  <div class="form-row">
-    <button id="btnMostrarFormulario" class="btn-guardar">Nuevo Personal</button>
-  </div>
+  <section class="personal-form-card" id="personalFormCard" hidden>
+    <div class="personal-form-header">
+      <div class="personal-form-copy">
+        <h2 id="formTitle">Registrar personal</h2>
+        <p id="formSubtitle">Completa los datos para crear un nuevo registro.</p>
+      </div>
+      <button type="button" class="btn btn-link" id="closeFormButton">Cerrar</button>
+    </div>
 
-  <div class="card" id="formPersonal">
-    <form method="POST" id="personalForm" action="{% url 'crear_personal' %}">
+    <form id="personalForm"
+      method="post"
+      action="{% url 'crear_personal' %}"
+      data-create-url="{% url 'crear_personal' %}">
       {% csrf_token %}
-      <input type="hidden" id="idPersonal" name="idPersonal">
-      <div class="form-row">
-        <label for="dni">DNI:</label>
-        <input type="text" id="dni" name="dni" maxlength="8" required>
-      </div>
-      <div class="form-row">
-        <label for="nombres">Nombres:</label>
-        <input type="text" id="nombres" name="nombres" required>
-        <label for="apellidos">Apellidos:</label>
-        <input type="text" id="apellidos" name="apellidos" required>
-        <label for="telefono">Teléfono / Celular:</label>
-        <input type="text" id="telefono" maxlength="9" name="telefono">
-      </div>
-      <div class="form-row">
-        <label for="correo">Correo:</label>
-        <input type="text" id="correo" name="correo">
-        <label for="establecimiento">Area:</label>
-        <select id="area" name="area" required>
-          <option value="">-- Seleccione --</option>
-          {% for area in areas %}
-          <option value="{{ area.idArea }}">{{ area.areaNombre }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="form-row">
-        <label for="cargo">Cargo:</label>
-        <select id="cargo" name="cargo" required>
-          <option value="">-- Seleccione --</option>
-          {% for c in cargos %}
-          <option value="{{ c.idCargo }}">{{ c.Descripcion }}</option>
-          {% endfor %}
-        </select>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="dni">DNI *</label>
+          <div class="input-composite">
+            <input type="text" id="dni" name="dni" maxlength="8" autocomplete="off" required inputmode="numeric" pattern="[0-9]{8}">
+            <button type="button" class="btn btn-secondary" id="dniLookupButton">Buscar DNI</button>
+          </div>
+          <p class="field-hint" id="dniFeedback"></p>
         </div>
-      <div class="form-row">
-        <button type="submit" class="btn-guardar">Guardar</button>
-        <button type="button" id="btnCancelarFormulario" class="btn-cancelar">Cancelar</button>
+        <div class="form-field">
+          <label for="nombres">Nombres</label>
+          <input type="text" id="nombres" name="nombres" required>
+        </div>
+        <div class="form-field">
+          <label for="apellido_paterno">Apellido paterno</label>
+          <input type="text" id="apellido_paterno" name="apellido_paterno" required>
+        </div>
+        <div class="form-field">
+          <label for="apellido_materno">Apellido materno</label>
+          <input type="text" id="apellido_materno" name="apellido_materno" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="telefono">Teléfono</label>
+          <input type="text" id="telefono" name="telefono" maxlength="9" inputmode="numeric" pattern="[0-9]{9}">
+          <p class="field-hint" id="telefonoFeedback"></p>
+        </div>
+        <div class="form-field">
+          <label for="correo">Correo electrónico</label>
+          <input type="email" id="correo" name="correo" autocomplete="off">
+          <div id="correoSugerencias" class="email-suggestions" style="display: none;"></div>
+          <p class="field-hint" id="correoFeedback"></p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="area">Área</label>
+          <select id="area" name="area" required>
+            <option value="">Selecciona un área</option>
+            {% for area in areas %}
+              <option value="{{ area.idArea }}">{{ area.areaNombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="cargo">Cargo</label>
+          <select id="cargo" name="cargo" required>
+            <option value="">Selecciona un cargo</option>
+            {% for cargo in cargos %}
+              <option value="{{ cargo.idCargo }}">{{ cargo.Descripcion }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="cancelFormButton">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="submitFormButton">Guardar</button>
       </div>
     </form>
-  </div>
+  </section>
 
-  <div class="card-lista">
-    <div class="table-header">
-      <h2>Lista del Personal</h2>
-      <div style="display: flex; justify-content: space-between; gap: 1rem;">
-        <div>
-          <label>Mostrar</label>
-          <select id="mostrar">
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-          </select>
-          <span>registros</span>
-        </div>
-        <div style="display: flex; gap: 0.5rem;">
-          <input type="text" id="buscarPersonal" class="search-input" placeholder="🔍 Buscar...">
-          <select id="filtroEstado" class="select-row">
-            <option value="">Todos</option>
-            <option value="activo">Activo</option>
-            <option value="inactivo">Inactivo</option>
-          </select>
-        </div>
+  <section class="personal-table-card">
+    <header class="table-toolbar">
+      <div class="toolbar-group">
+        <label class="sr-only" for="searchInput">Buscar personal</label>
+        <input type="search" id="searchInput" placeholder="Buscar por DNI, nombre o correo">
+      </div>
+      <div class="toolbar-group">
+        <label for="recordsPerPage">Mostrar:</label>
+        <select id="recordsPerPage">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <div class="toolbar-group">
+        <label class="sr-only" for="statusFilter">Estado</label>
+        <select id="statusFilter">
+          <option value="">Todos</option>
+          <option value="activo">Activos</option>
+          <option value="inactivo">Inactivos</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="table-wrapper">
+      <table class="personal-table">
+        <thead>
+          <tr>
+            <th>DNI</th>
+            <th>Nombre Completo</th>
+            <th>Contacto</th>
+            <th>Área</th>
+            <th>Cargo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="personalTableBody">
+          {% for persona in personal %}
+          <tr data-row
+              data-id="{{ persona.idPersonal }}"
+              data-dni="{{ persona.dni }}"
+              data-nombres="{{ persona.Nombres }}"
+              data-apellido-paterno="{{ persona.ApellidoPaterno }}"
+              data-apellido-materno="{{ persona.ApellidoMaterno }}"
+              data-telefono="{{ persona.Telefono|default:'' }}"
+              data-correo="{{ persona.Correo|default:'' }}"
+              data-area="{{ persona.idArea.idArea }}"
+              data-cargo="{{ persona.idCargo.idCargo }}"
+              data-estado="{{ persona.estado|lower }}"
+              data-update-url="{% url 'editar_personal' persona.idPersonal %}"
+              data-delete-url="{% url 'eliminar_personal' persona.idPersonal %}"
+              data-reactivate-url="{% url 'personal_reactivar' persona.idPersonal %}">
+            <td data-label="DNI">{{ persona.dni }}</td>
+            <td data-label="Nombre">
+              <div class="person-name">
+                <strong>{{ persona.ApellidoPaterno }} {{ persona.ApellidoMaterno }}</strong>
+                <span>{{ persona.Nombres }}</span>
+              </div>
+            </td>
+            <td data-label="Contacto">
+              <div class="contact-info">
+                {% if persona.Telefono %}
+                  <span class="contact-item"><i class="fa-solid fa-phone"></i> {{ persona.Telefono }}</span>
+                {% endif %}
+                {% if persona.Correo %}
+                  <span class="contact-item"><i class="fa-solid fa-envelope"></i> {{ persona.Correo }}</span>
+                {% endif %}
+                {% if not persona.Telefono and not persona.Correo %}
+                  <span class="text-muted">Sin contacto</span>
+                {% endif %}
+              </div>
+            </td>
+            <td data-label="Área">
+              {% if persona.idArea %}
+              <span class="cell-chip" title="{{ persona.idArea.areaNombre }}">{{ persona.idArea.areaNombre }}</span>
+              {% else %}
+              <span class="text-muted">Sin área</span>
+              {% endif %}
+            </td>
+            <td data-label="Cargo">
+              {% if persona.idCargo %}
+              <span class="cell-chip cell-chip--neutral" title="{{ persona.idCargo.Descripcion }}">{{ persona.idCargo.Descripcion }}</span>
+              {% else %}
+              <span class="text-muted">Sin cargo</span>
+              {% endif %}
+            </td>
+            <td data-label="Estado">
+              <span class="status-badge status-{{ persona.estado|lower }}">{{ persona.estado|title }}</span>
+            </td>
+            <td data-label="Acciones" class="table-actions">
+              <button type="button" class="btn btn-secondary btn-action js-edit" title="Editar">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                <span class="sr-only">Editar</span>
+              </button>
+              {% if persona.estado == 'ACTIVO' %}
+                <button type="button" class="btn btn-danger btn-action js-delete" title="Dar de baja">
+                  <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                  <span class="sr-only">Dar de baja</span>
+                </button>
+              {% else %}
+                <button type="button" class="btn btn-success btn-action js-reactivate" title="Reactivar">
+                  <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                  <span class="sr-only">Reactivar</span>
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr class="table-placeholder">
+            <td colspan="7">No hay personal registrado.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div class="table-pagination" id="tablePagination">
+      <div class="pagination-info">
+        Mostrando <span id="rangeStart">0</span> a <span id="rangeEnd">0</span> de <span id="totalRecords">0</span> registros
+      </div>
+      <div class="pagination-controls">
+        <button type="button" class="btn btn-secondary btn-sm" id="prevPage" disabled>
+          <i class="fa-solid fa-chevron-left"></i> Anterior
+        </button>
+        <span class="pagination-current">Página <span id="currentPage">1</span> de <span id="totalPages">1</span></span>
+        <button type="button" class="btn btn-secondary btn-sm" id="nextPage" disabled>
+          Siguiente <i class="fa-solid fa-chevron-right"></i>
+        </button>
       </div>
     </div>
 
-    <table class="equipos-table">
-      <thead>
-        <tr>
-          <th>DNI</th>
-          <th>Nombres y Apellidos</th>
-          <th>Correo</th>
-          <th>Teléfono</th>
-          <th>Area</th>
-          <th>Cargo</th>
-          <th>Estado</th>
-          <th style="min-width: 240px;">Operaciones</th>
-        </tr>
-      </thead>
-      <tbody id="tablaPersonal">
-        {% for p in personal %}
-        <tr>
-          <td>{{ p.dni }}</td>
-          <td>{{ p.Nombres }}, {{ p.Apellidos }}</td>
-          <td>{{ p.Correo }}</td>
-          <td>{{ p.Telefono }}</td>
-          <td>{{ p.idArea.areaNombre }}</td>
-          <td>{{ p.idCargo.Descripcion }}</td>
-          <td>
-            <span class="estado {% if p.estado == 'ACTIVO' %}activo{% else %}inactivo{% endif %}">
-              {% if p.estado == 'ACTIVO' %}Activo{% else %}Inactivo{% endif %}
-            </span>
-          </td>
-          <td>
-            <div style="display: flex; gap: 8px;">
-              {% if p.estado == 'ACTIVO' %}
-              <button class="btn amarillo btn-editar"
-                data-id="{{ p.idPersonal }}"
-                data-dni="{{ p.dni }}"
-                data-nombres="{{ p.Nombres }}"
-                data-apellidos="{{ p.Apellidos }}"
-                data-telefono="{{ p.Telefono }}"
-                data-correo="{{ p.Correo }}"
-                data-area="{{ p.idArea.idArea }}"
-                data-cargo="{{ p.idCargo.idCargo }}"
-              >
-              ✏️ Editar
-              </button>
-              <a href="{% url 'eliminar_personal' p.idPersonal %}" class="btn rojo">🗑️ Dar de Baja</a>
-              {% else %}
-              <a href="{% url 'personal_reactivar' p.idPersonal %}" class="btn morado">✅ Reactivar</a>
-              {% endif %}
-            </div>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="9">No hay registros de personal.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-empty" id="tableEmptyMessage"{% if personal %} hidden{% endif %}>
+      <p>No se encontraron resultados para los filtros aplicados.</p>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('toggleFormButton').click()">Registrar personal</button>
+    </div>
+  </section>
+</div>
 
-    <p id="infoRegistros" style="font-size: 14px; color: #4a5568; margin-top: 10px;"></p>
-    <div class="pagination" id="paginacion"></div>
+<!-- Modal de Notificaciones -->
+<div id="modalNotificacion" class="modal-eliminar">
+  <div class="modal-eliminar__content">
+    <div class="modal-eliminar__icon" id="modalIcon">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+    <h2 class="modal-eliminar__title" id="modalTitulo">Atención</h2>
+    <p class="modal-eliminar__message" id="modalMensaje"></p>
+    <div class="modal-eliminar__actions">
+      <button type="button" class="modal-eliminar__btn modal-eliminar__btn--cancel" onclick="cerrarModalNotificacion()">
+        Cerrar
+      </button>
+    </div>
   </div>
 </div>
-{% endblock %}
+
+<!-- Toast de Notificación -->
+<div id="toast" class="toast"></div>
+
+{% endblock content %}
 
 {% block extra_js %}
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const btnMostrar = document.getElementById("btnMostrarFormulario");
-    const btnCancelar = document.getElementById("btnCancelarFormulario");
-    const form = document.getElementById("formPersonal");
-    const formElement = document.getElementById("personalForm");
-
-    const inputId = document.getElementById("idPersonal");
-    const inputDNI = document.getElementById("dni");
-    const inputNombres = document.getElementById("nombres");
-    const inputApellidos = document.getElementById("apellidos");
-    const inputTelefono = document.getElementById("telefono");
-    const inputCorreo = document.getElementById("correo");
-    const selectArea = document.getElementById("area");
-    const selectCargo = document.getElementById("cargo");
-
-    const originalAction = "{% url 'crear_personal' %}";
-
-    btnMostrar.addEventListener("click", () => {
-      form.style.display = "block";
-      btnMostrar.style.display = "none";
-      formElement.action = originalAction;
-      formElement.reset();
-      inputId.value = '';
-    });
-
-    btnCancelar.addEventListener("click", () => {
-      form.style.display = "none";
-      btnMostrar.style.display = "inline-block";
-      formElement.action = originalAction;
-      formElement.reset();
-      inputId.value = '';
-    });
-
-    const botonesEditar = document.querySelectorAll(".btn-editar");
-    botonesEditar.forEach((btn) => {
-      btn.addEventListener("click", function () {
-        inputId.value = this.getAttribute("data-id");
-        inputDNI.value = this.getAttribute("data-dni");
-        inputNombres.value = this.getAttribute("data-nombres");
-        inputApellidos.value = this.getAttribute("data-apellidos");
-        inputTelefono.value = this.getAttribute("data-telefono");
-        inputCorreo.value = this.getAttribute("data-correo");
-        selectArea.value = this.getAttribute("data-area");
-        selectCargo.value = this.getAttribute("data-cargo");
-
-        const editUrl = "{% url 'editar_personal' 0 %}".replace("0", inputId.value);
-        formElement.action = editUrl;
-
-        form.style.display = "block";
-        btnMostrar.style.display = "none";
-      });
-    });
-
-    // Filtro y paginación
-    const tabla = document.getElementById("tablaPersonal");
-    const buscar = document.getElementById("buscarPersonal");
-    const filtroEstado = document.getElementById("filtroEstado");
-    const mostrar = document.getElementById("mostrar");
-    const paginacion = document.getElementById("paginacion");
-    const infoRegistros = document.getElementById("infoRegistros");
-
-    const todasLasFilas = Array.from(tabla.querySelectorAll("tr")).filter(
-      row => row.querySelector(".estado") !== null
-    );
-
-    let rows = [...todasLasFilas];
-    let paginaActual = 1;
-    let filasPorPagina = parseInt(mostrar.value);
-
-    function mostrarPagina(pagina) {
-      const inicio = (pagina - 1) * filasPorPagina;
-      const fin = inicio + filasPorPagina;
-      todasLasFilas.forEach(fila => fila.style.display = "none");
-      rows.forEach((fila, i) => {
-        if (i >= inicio && i < fin) fila.style.display = "";
-      });
-      actualizarInfo(pagina);
-      actualizarPaginacion(pagina);
-    }
-
-    function actualizarInfo(pagina) {
-      const total = rows.length;
-      const inicio = (pagina - 1) * filasPorPagina + 1;
-      const fin = Math.min(inicio + filasPorPagina - 1, total);
-      infoRegistros.textContent = total === 0
-        ? "No se encontraron resultados."
-        : `Mostrando de ${inicio} a ${fin} de ${total} registros`;
-    }
-
-    function actualizarPaginacion(pagina) {
-      const totalPaginas = Math.ceil(rows.length / filasPorPagina);
-      paginacion.innerHTML = "";
-
-      if (pagina > 1) {
-        const prev = document.createElement("button");
-        prev.textContent = "Anterior";
-        prev.onclick = () => { paginaActual--; mostrarPagina(paginaActual); };
-        paginacion.appendChild(prev);
-      }
-
-      for (let i = 1; i <= totalPaginas; i++) {
-        const btn = document.createElement("button");
-        btn.textContent = i;
-        if (i === pagina) btn.classList.add("active");
-        btn.onclick = () => { paginaActual = i; mostrarPagina(i); };
-        paginacion.appendChild(btn);
-      }
-
-      if (pagina < totalPaginas) {
-        const next = document.createElement("button");
-        next.textContent = "Siguiente";
-        next.onclick = () => { paginaActual++; mostrarPagina(paginaActual); };
-        paginacion.appendChild(next);
-      }
-    }
-
-    function aplicarFiltro() {
-      const texto = buscar.value.toLowerCase();
-      const estadoSeleccionado = filtroEstado.value.toLowerCase();
-
-      rows = todasLasFilas.filter(row => {
-        const spanEstado = row.querySelector(".estado");
-        if (!spanEstado) return false;
-
-        const estado = spanEstado.classList.contains("activo") ? "activo" : "inactivo";
-        const coincideEstado = estadoSeleccionado === "" || estado === estadoSeleccionado;
-        const coincideTexto = row.textContent.toLowerCase().includes(texto);
-
-        return coincideTexto && coincideEstado;
-      });
-
-      paginaActual = 1;
-      mostrarPagina(paginaActual);
-    }
-
-    buscar.addEventListener("keyup", aplicarFiltro);
-    filtroEstado.addEventListener("change", aplicarFiltro);
-    mostrar.addEventListener("change", () => {
-      filasPorPagina = parseInt(mostrar.value);
-      paginaActual = 1;
-      mostrarPagina(paginaActual);
-    });
-
-    aplicarFiltro();
-  });
-</script>
-{% endblock %}
+<script src="{% static 'js/personal.js' %}"></script>
+{% endblock extra_js %}

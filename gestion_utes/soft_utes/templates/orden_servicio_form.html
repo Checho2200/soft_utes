@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nueva Orden de Servicio{% endblock title %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/order-form.css' %}">
+    <style>
+        /* Modal de confirmación */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal.show {
+            display: flex !important;
+        }
+
+        .modal-dialog {
+            max-width: 500px;
+            width: 90%;
+            animation: fadeInScale 0.3s ease;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 24px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-body {
+            padding: 32px 24px;
+        }
+
+        .modal-body p {
+            margin: 0;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #374151;
+        }
+
+        .modal-actions {
+            padding: 16px 24px;
+            background: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn-modal {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            min-width: 110px;
+        }
+
+        .btn-modal.secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-modal.secondary:hover {
+            background: #e5e7eb;
+            transform: translateY(-1px);
+        }
+
+        .btn-modal.primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-modal.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-modal.primary:active,
+        .btn-modal.secondary:active {
+            transform: translateY(0);
+        }
+    </style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="order-form-page">
+    <header class="order-form-page__header">
+        <div class="order-form-page__title">
+            <span class="order-form-page__badge"><i class="fas fa-plus"></i> Orden de servicio</span>
+            <h1>Nueva Orden de Servicio</h1>
+            <p>Registrar una orden a partir de una recepción existente.</p>
+        </div>
+        <a href="{% url 'listar_ordenes_servicio' %}" class="order-form-page__back">
+            <i class="fas fa-arrow-left"></i>
+            Volver al listado
+        </a>
+    </header>
+
+    {% if recepciones %}
+    <form method="post" class="order-form">
+            {% csrf_token %}
+
+            <section class="order-form__panel">
+                <div class="order-form__fields">
+                    <div class="order-form__block">
+                        <h2 class="order-form__section-title"><i class="fas fa-file-alt"></i> Recepción vinculada</h2>
+                        <div class="order-form__field">
+                            <label for="idRecepcionEquipo">Recepción de equipo *</label>
+                            <select name="idRecepcionEquipo" id="idRecepcionEquipo" required>
+                                <option value="">Selecciona una recepción...</option>
+                                {% for recepcion in recepciones %}
+                                    <option value="{{ recepcion.idRecepcionEquipo }}"
+                                            data-codigo="{{ recepcion.CodigoRecepcion }}"
+                                            data-establecimiento="{{ recepcion.idEstablecimiento.NombreEstablecimiento }}"
+                                            data-personal="{{ recepcion.idPersonalEnvia.nombres_completos }}"
+                                            data-fecha="{{ recepcion.fechaDeRecepcion|date:'d/m/Y' }}"
+                                            data-documento="{{ recepcion.idDocumento.codigoDocumento }}"
+                                            data-tipo-doc="{{ recepcion.idDocumento.idTipoDocumento.nombreTipoDocumento }}"
+                                            data-whatsapp="{{ recepcion.WhatsApp|default:'' }}"
+                                            data-correo="{{ recepcion.correoEmergencia|default:'' }}">
+                                        {{ recepcion.CodigoRecepcion }} - {{ recepcion.idEstablecimiento.NombreEstablecimiento }} ({{ recepcion.fechaDeRecepcion|date:"d/m/Y" }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <small class="order-form__hint">Solo aparecen recepciones sin orden asignada.</small>
+                        </div>
+                    </div>
+
+                    <div class="order-form__block">
+                        <h2 class="order-form__section-title"><i class="fas fa-message"></i> Observaciones</h2>
+                        <div class="order-form__field">
+                            <label for="observaciones">Notas para el equipo técnico (opcional)</label>
+                            <textarea name="observaciones" id="observaciones" placeholder="Añade hallazgos relevantes, prioridades o cualquier indicación inicial..."></textarea>
+                            <small class="order-form__hint">El estado y diagnóstico se asignarán por cada equipo después.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <aside id="detalleRecepcion" class="order-summary">
+                    <h3 class="order-summary__title"><i class="fas fa-circle-info"></i> Resumen de recepción</h3>
+                    <div class="order-summary__grid">
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Código</span>
+                            <span class="order-summary__value" id="detalleCodigo"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Establecimiento</span>
+                            <span class="order-summary__value" id="detalleEstablecimiento"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Persona que envía</span>
+                            <span class="order-summary__value" id="detallePersonal"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Fecha recepción</span>
+                            <span class="order-summary__value" id="detalleFecha"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Documento</span>
+                            <span class="order-summary__value" id="detalleDocumento"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">WhatsApp</span>
+                            <span class="order-summary__value" id="detalleWhatsapp"></span>
+                        </div>
+                        <div class="order-summary__item">
+                            <span class="order-summary__label">Correo emergencia</span>
+                            <span class="order-summary__value" id="detalleCorreo"></span>
+                        </div>
+                    </div>
+                </aside>
+            </section>
+
+            <div class="order-form__actions">
+                <button type="button" class="order-form__button order-form__button--ghost" onclick="history.back()">
+                    <i class="fas fa-arrow-left"></i>
+                    Cancelar
+                </button>
+                <button type="submit" class="order-form__button order-form__button--primary">
+                    <i class="fas fa-save"></i>
+                    Crear Orden de Servicio
+                </button>
+            </div>
+        </form>
+
+    {% else %}
+        <div class="order-form-empty">
+            <div class="order-form-empty__icon">
+                <i class="fas fa-inbox"></i>
+            </div>
+            <h3>No hay recepciones disponibles</h3>
+            <p>Para generar una orden primero necesitas registrar una recepción de equipo pendiente.</p>
+            <div class="order-form-empty__actions">
+                <a href="{% url 'crear_recepcion' %}" class="order-form-empty__link order-form-empty__link--primary">
+                    <i class="fas fa-plus"></i>
+                    Crear nueva recepción
+                </a>
+                <a href="{% url 'listar_recepciones' %}" class="order-form-empty__link order-form-empty__link--ghost">
+                    <i class="fas fa-list"></i>
+                    Ver todas las recepciones
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- MODAL DE CONFIRMACIÓN -->
+<div id="modalConfirmacionOrden" class="modal" onclick="if(event.target === this) cerrarModalConfirmacionOrden()">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span>Confirmar Creación de Orden</span>
+                </h3>
+            </div>
+            <div class="modal-body">
+                <p>¿Confirmas la creación de esta orden de servicio?</p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal secondary" onclick="cerrarModalConfirmacionOrden()">
+                    Cancelar
+                </button>
+                <button type="button" class="btn-modal primary" onclick="confirmarCreacionOrden()">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+function mostrarDetalleRecepcion() {
+    const select = document.getElementById('idRecepcionEquipo');
+    const detalle = document.getElementById('detalleRecepcion');
+
+    if (!select || !detalle) {
+        return;
+    }
+
+    if (select.value) {
+        const option = select.options[select.selectedIndex];
+        const documento = `${option.getAttribute('data-tipo-doc')} - ${option.getAttribute('data-documento')}`;
+        const whatsapp = option.getAttribute('data-whatsapp') || 'No registrado';
+        const correo = option.getAttribute('data-correo') || 'No registrado';
+
+        document.getElementById('detalleCodigo').textContent = option.getAttribute('data-codigo');
+        document.getElementById('detalleEstablecimiento').textContent = option.getAttribute('data-establecimiento');
+        document.getElementById('detallePersonal').textContent = option.getAttribute('data-personal');
+        document.getElementById('detalleFecha').textContent = option.getAttribute('data-fecha');
+        document.getElementById('detalleDocumento').textContent = documento;
+        document.getElementById('detalleWhatsapp').textContent = whatsapp;
+        document.getElementById('detalleCorreo').textContent = correo;
+
+        detalle.classList.add('is-visible');
+    } else {
+        detalle.classList.remove('is-visible');
+        ['detalleCodigo', 'detalleEstablecimiento', 'detallePersonal', 'detalleFecha', 'detalleDocumento', 'detalleWhatsapp', 'detalleCorreo']
+            .forEach(id => {
+                const field = document.getElementById(id);
+                if (field) {
+                    field.textContent = '';
+                }
+            });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const select = document.getElementById('idRecepcionEquipo');
+    const form = document.querySelector('.order-form');
+
+    if (select) {
+        select.addEventListener('change', mostrarDetalleRecepcion);
+        if (select.value) {
+            mostrarDetalleRecepcion();
+        }
+    }
+
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Siempre prevenir el submit por defecto
+            
+            const recepcionSeleccionada = select ? select.value : '';
+
+            if (!recepcionSeleccionada) {
+                alert('Selecciona una recepción antes de continuar.');
+                return;
+            }
+
+            // Mostrar modal de confirmación
+            mostrarModalConfirmacionOrden();
+        });
+    }
+});
+
+// Funciones del modal de confirmación
+function mostrarModalConfirmacionOrden() {
+    const modal = document.getElementById('modalConfirmacionOrden');
+    modal.classList.add('show');
+    // Enfocar el botón de confirmar
+    setTimeout(() => {
+        const btnConfirmar = document.querySelector('#modalConfirmacionOrden .btn-modal.primary');
+        if (btnConfirmar) btnConfirmar.focus();
+    }, 100);
+}
+
+function cerrarModalConfirmacionOrden() {
+    const modal = document.getElementById('modalConfirmacionOrden');
+    modal.classList.remove('show');
+}
+
+function confirmarCreacionOrden() {
+    cerrarModalConfirmacionOrden();
+    // Enviar el formulario
+    document.querySelector('.order-form').submit();
+}
+
+// Cerrar modal con tecla ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('modalConfirmacionOrden');
+        if (modal && modal.classList.contains('show')) {
+            cerrarModalConfirmacionOrden();
+        }
+    }
+});
+</script>
+{% endblock extra_js %}

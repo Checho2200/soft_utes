@@ -1,0 +1,1231 @@
+{% extends base_template %}
+{% load static %}
+
+{% block title %}Gestión de Personal{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Variables de diseño moderno */
+:root {
+  --primary-color: #3b82f6;
+  --primary-hover: #2563eb;
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --secondary-color: #64748b;
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border-color: #e2e8f0;
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+/* Contenedor principal */
+.personal-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Header */
+.personal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.personal-header__title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.personal-header__title h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.personal-header__subtitle {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Card de formulario */
+.form-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 2rem;
+  margin-bottom: 2rem;
+  display: none;
+  animation: slideDown 0.3s ease-out;
+}
+
+.form-card.active {
+  display: block;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.form-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.form-card__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.form-grid--full {
+  grid-column: 1 / -1;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.form-group label.required::after {
+  content: ' *';
+  color: var(--danger-color);
+}
+
+.form-input,
+.form-select {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  transition: all 0.2s;
+  background: white;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-input:read-only {
+  background-color: #f8fafc;
+  cursor: not-allowed;
+}
+
+.input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input-group .form-input {
+  flex: 1;
+}
+
+.btn-search {
+  padding: 0.75rem 1.25rem;
+  background: var(--secondary-color);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-search:hover {
+  background: #475569;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  color: var(--text-primary);
+}
+
+.btn-cancel:hover {
+  background: #e2e8f0;
+}
+
+/* Card de tabla */
+.table-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.table-card__header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(to bottom, #ffffff, #f8fafc);
+}
+
+.table-card__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.table-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.table-controls__left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.table-controls__right {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.search-input {
+  padding: 0.625rem 1rem;
+  padding-left: 2.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  min-width: 250px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0.75rem center;
+  transition: all 0.2s;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.select-simple {
+  padding: 0.625rem 2.5rem 0.625rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  background: white;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: calc(100% - 0.75rem) center;
+}
+
+/* Tabla moderna */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.modern-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.modern-table thead {
+  background: #f8fafc;
+}
+
+.modern-table th {
+  padding: 1rem 1.5rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.modern-table tbody tr {
+  transition: all 0.2s;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modern-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.modern-table td {
+  padding: 1.25rem 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+}
+
+.modern-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+/* Badge de estado */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Botones de acción */
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-warning {
+  background: var(--warning-color);
+  color: white;
+}
+
+.btn-warning:hover {
+  background: #d97706;
+}
+
+.btn-danger {
+  background: var(--danger-color);
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #dc2626;
+}
+
+.btn-success {
+  background: var(--success-color);
+  color: white;
+}
+
+.btn-success:hover {
+  background: #059669;
+}
+
+/* Paginación */
+.table-footer {
+  padding: 1.5rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-color);
+  background: #f8fafc;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.pagination-info {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.pagination {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pagination button {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.pagination button.active {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Estado vacío */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+}
+
+.empty-state__icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  opacity: 0.3;
+}
+
+.empty-state__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.empty-state__description {
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .personal-container {
+    padding: 1rem;
+  }
+  
+  .personal-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .table-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .table-controls__left,
+  .table-controls__right {
+    flex-direction: column;
+  }
+  
+  .search-input {
+    min-width: auto;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+  }
+  
+  .btn-sm {
+    width: 100%;
+  }
+  
+  .table-footer {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .pagination {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="personal-container">
+  <!-- Header -->
+  <div class="personal-header">
+    <div class="personal-header__title">
+      <h1>Gestión de Personal</h1>
+      <p class="personal-header__subtitle">Administra el personal de tu organización</p>
+    </div>
+    <button class="btn btn-primary" onclick="toggleFormulario()">
+      <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+      </svg>
+      Nuevo Personal
+    </button>
+  </div>
+
+  <!-- Card de Formulario -->
+  <div class="form-card" id="formPersonal">
+    <div class="form-card__header">
+      <h2 class="form-card__title" id="form-title">Registrar Nuevo Personal</h2>
+      <button class="btn btn-cancel btn-sm" onclick="cerrarFormulario()">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <form method="post" id="personalForm" action="{% url 'crear_personal' %}">
+      {% csrf_token %}
+      
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="dni" class="required">DNI</label>
+          <div class="input-group">
+            <input type="text" id="dni" name="dni" class="form-input" required maxlength="8" pattern="[0-9]{8}">
+            <button type="button" class="btn-search" onclick="buscarDNI()">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+              </svg>
+              Buscar
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="nombres" class="required">Nombres</label>
+          <input type="text" id="nombres" name="nombres" class="form-input" required readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="apellidos" class="required">Apellidos</label>
+          <input type="text" id="apellidos" name="apellidos" class="form-input" required readonly>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="telefono">Teléfono</label>
+          <input type="text" id="telefono" name="telefono" class="form-input" maxlength="9" pattern="[0-9]{9}">
+        </div>
+
+        <div class="form-group">
+          <label for="correo">Correo Electrónico</label>
+          <input type="email" id="correo" name="correo" class="form-input">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="area" class="required">Área</label>
+          <select id="area" name="area" class="form-select" required>
+            <option value="">Seleccione un área</option>
+            {% for area in areas %}
+              <option value="{{ area.id }}">{{ area.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cargo" class="required">Cargo</label>
+          <select id="cargo" name="cargo" class="form-select" required>
+            <option value="">Seleccione un cargo</option>
+            {% for cargo in cargos %}
+              <option value="{{ cargo.id }}">{{ cargo.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-cancel" onclick="cerrarFormulario()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar Personal</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Card de Tabla -->
+  <div class="table-card">
+    <div class="table-card__header">
+      <h2 class="table-card__title">Listado de Personal</h2>
+      
+      <div class="table-controls">
+        <div class="table-controls__left">
+          <input type="text" id="searchInput" class="search-input" placeholder="Buscar por DNI, nombre, apellido...">
+        </div>
+        
+        <div class="table-controls__right">
+          <select id="estadoFilter" class="select-simple" onchange="filtrarTabla()">
+            <option value="">Todos los estados</option>
+            <option value="activo" selected>Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>DNI</th>
+            <th>Nombres</th>
+            <th>Apellidos</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Área</th>
+            <th>Cargo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          {% for persona in personal %}
+          <tr class="personal-row" 
+              data-dni="{{ persona.dni }}" 
+              data-nombres="{{ persona.nombres }}" 
+              data-apellidos="{{ persona.apellidos }}" 
+              data-telefono="{{ persona.telefono|default:'' }}" 
+              data-correo="{{ persona.correo|default:'' }}" 
+              data-area="{{ persona.area.id }}" 
+              data-cargo="{{ persona.cargo.id }}" 
+              data-estado="{{ persona.estado }}">
+            <td>{{ persona.dni }}</td>
+            <td>{{ persona.nombres }}</td>
+            <td>{{ persona.apellidos }}</td>
+            <td>{{ persona.telefono|default:"—" }}</td>
+            <td>{{ persona.correo|default:"—" }}</td>
+            <td>{{ persona.area.nombre }}</td>
+            <td>{{ persona.cargo.nombre }}</td>
+            <td>
+              {% if persona.estado == 'activo' %}
+                <span class="badge badge-success">
+                  <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 4px;">
+                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+                  </svg>
+                  Activo
+                </span>
+              {% else %}
+                <span class="badge badge-danger">
+                  <svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 4px;">
+                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z"/>
+                  </svg>
+                  Inactivo
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-warning btn-sm" onclick="editarPersonal(this)">
+                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"/>
+                    <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5v11z"/>
+                  </svg>
+                  Editar
+                </button>
+                {% if persona.estado == 'activo' %}
+                  <button class="btn btn-danger btn-sm" onclick="eliminarPersonal('{{ persona.dni }}')">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                      <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                    </svg>
+                    Eliminar
+                  </button>
+                {% else %}
+                  <button class="btn btn-success btn-sm" onclick="reactivarPersonal('{{ persona.dni }}')">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                      <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
+                    </svg>
+                    Reactivar
+                  </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9">
+              <div class="empty-state">
+                <div class="empty-state__icon">📋</div>
+                <h3 class="empty-state__title">No hay personal registrado</h3>
+                <p class="empty-state__description">Comienza agregando el primer miembro del personal</p>
+                <button class="btn btn-primary" onclick="toggleFormulario()">
+                  <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                  </svg>
+                  Agregar Personal
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if personal %}
+    <div class="table-footer">
+      <div class="pagination-info">
+        Mostrando <span id="showingStart">0</span>-<span id="showingEnd">0</span> de <span id="totalRecords">0</span> registros
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+// Variables globales
+let todasLasFilas = [];
+let filasFiltradas = [];
+let paginaActual = 1;
+const filasPorPagina = 10;
+
+// Inicialización
+document.addEventListener('DOMContentLoaded', function() {
+  inicializarTabla();
+  
+  // Búsqueda en tiempo real con debounce
+  const searchInput = document.getElementById('searchInput');
+  let debounceTimer;
+  searchInput.addEventListener('input', function() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      filtrarTabla();
+    }, 300);
+  });
+  
+  // Filtrar por defecto activos
+  filtrarTabla();
+});
+
+function inicializarTabla() {
+  const tbody = document.getElementById('tableBody');
+  todasLasFilas = Array.from(tbody.querySelectorAll('tr.personal-row'));
+  filtrarTabla();
+}
+
+function filtrarTabla() {
+  const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+  const estadoFilter = document.getElementById('estadoFilter').value;
+  
+  filasFiltradas = todasLasFilas.filter(fila => {
+    const dni = fila.dataset.dni.toLowerCase();
+    const nombres = fila.dataset.nombres.toLowerCase();
+    const apellidos = fila.dataset.apellidos.toLowerCase();
+    const estado = fila.dataset.estado;
+    
+    const matchSearch = !searchTerm || 
+      dni.includes(searchTerm) || 
+      nombres.includes(searchTerm) || 
+      apellidos.includes(searchTerm);
+    
+    const matchEstado = !estadoFilter || estado === estadoFilter;
+    
+    return matchSearch && matchEstado;
+  });
+  
+  paginaActual = 1;
+  mostrarPagina();
+}
+
+function mostrarPagina() {
+  // Ocultar todas las filas
+  todasLasFilas.forEach(fila => fila.style.display = 'none');
+  
+  // Calcular índices
+  const inicio = (paginaActual - 1) * filasPorPagina;
+  const fin = inicio + filasPorPagina;
+  
+  // Mostrar filas de la página actual
+  const filasVisibles = filasFiltradas.slice(inicio, fin);
+  filasVisibles.forEach(fila => fila.style.display = '');
+  
+  // Actualizar info de paginación
+  document.getElementById('showingStart').textContent = filasFiltradas.length > 0 ? inicio + 1 : 0;
+  document.getElementById('showingEnd').textContent = Math.min(fin, filasFiltradas.length);
+  document.getElementById('totalRecords').textContent = filasFiltradas.length;
+  
+  // Renderizar botones de paginación
+  renderizarPaginacion();
+}
+
+function renderizarPaginacion() {
+  const totalPaginas = Math.ceil(filasFiltradas.length / filasPorPagina);
+  const paginacion = document.getElementById('pagination');
+  paginacion.innerHTML = '';
+  
+  if (totalPaginas <= 1) return;
+  
+  // Botón anterior
+  const btnAnterior = document.createElement('button');
+  btnAnterior.textContent = '‹';
+  btnAnterior.disabled = paginaActual === 1;
+  btnAnterior.onclick = () => cambiarPagina(paginaActual - 1);
+  paginacion.appendChild(btnAnterior);
+  
+  // Números de página
+  const maxBotones = 5;
+  let inicio = Math.max(1, paginaActual - Math.floor(maxBotones / 2));
+  let fin = Math.min(totalPaginas, inicio + maxBotones - 1);
+  
+  if (fin - inicio < maxBotones - 1) {
+    inicio = Math.max(1, fin - maxBotones + 1);
+  }
+  
+  if (inicio > 1) {
+    const btn1 = document.createElement('button');
+    btn1.textContent = '1';
+    btn1.onclick = () => cambiarPagina(1);
+    paginacion.appendChild(btn1);
+    
+    if (inicio > 2) {
+      const btnDots = document.createElement('button');
+      btnDots.textContent = '...';
+      btnDots.disabled = true;
+      paginacion.appendChild(btnDots);
+    }
+  }
+  
+  for (let i = inicio; i <= fin; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    btn.className = i === paginaActual ? 'active' : '';
+    btn.onclick = () => cambiarPagina(i);
+    paginacion.appendChild(btn);
+  }
+  
+  if (fin < totalPaginas) {
+    if (fin < totalPaginas - 1) {
+      const btnDots = document.createElement('button');
+      btnDots.textContent = '...';
+      btnDots.disabled = true;
+      paginacion.appendChild(btnDots);
+    }
+    
+    const btnUltimo = document.createElement('button');
+    btnUltimo.textContent = totalPaginas;
+    btnUltimo.onclick = () => cambiarPagina(totalPaginas);
+    paginacion.appendChild(btnUltimo);
+  }
+  
+  // Botón siguiente
+  const btnSiguiente = document.createElement('button');
+  btnSiguiente.textContent = '›';
+  btnSiguiente.disabled = paginaActual === totalPaginas;
+  btnSiguiente.onclick = () => cambiarPagina(paginaActual + 1);
+  paginacion.appendChild(btnSiguiente);
+}
+
+function cambiarPagina(nuevaPagina) {
+  paginaActual = nuevaPagina;
+  mostrarPagina();
+}
+
+// Formulario
+function toggleFormulario() {
+  const form = document.getElementById('formPersonal');
+  const isVisible = form.classList.contains('active');
+  
+  if (isVisible) {
+    cerrarFormulario();
+  } else {
+    form.classList.add('active');
+    document.getElementById('personalForm').reset();
+    document.getElementById('personalForm').action = "{% url 'crear_personal' %}";
+    document.getElementById('form-title').textContent = 'Registrar Nuevo Personal';
+    document.getElementById('dni').readOnly = false;
+    document.getElementById('nombres').readOnly = true;
+    document.getElementById('apellidos').readOnly = true;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function cerrarFormulario() {
+  document.getElementById('formPersonal').classList.remove('active');
+  document.getElementById('personalForm').reset();
+}
+
+// Buscar DNI
+async function buscarDNI() {
+  const dni = document.getElementById('dni').value;
+  
+  if (dni.length !== 8) {
+    alert('Ingrese un DNI válido de 8 dígitos');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/dni/${dni}/`);
+    const data = await response.json();
+    
+    if (data.nombres && data.apellidos) {
+      document.getElementById('nombres').value = data.nombres;
+      document.getElementById('apellidos').value = data.apellidos;
+      document.getElementById('nombres').readOnly = true;
+      document.getElementById('apellidos').readOnly = true;
+    } else {
+      alert('No se encontró información para este DNI');
+    }
+  } catch (error) {
+    console.error('Error al buscar DNI:', error);
+    alert('Error al buscar DNI. Por favor, intente nuevamente.');
+  }
+}
+
+// Editar personal
+function editarPersonal(btn) {
+  const row = btn.closest('tr');
+  const form = document.getElementById('personalForm');
+  
+  document.getElementById('dni').value = row.dataset.dni;
+  document.getElementById('nombres').value = row.dataset.nombres;
+  document.getElementById('apellidos').value = row.dataset.apellidos;
+  document.getElementById('telefono').value = row.dataset.telefono;
+  document.getElementById('correo').value = row.dataset.correo;
+  document.getElementById('area').value = row.dataset.area;
+  document.getElementById('cargo').value = row.dataset.cargo;
+  
+  form.action = `{% url 'editar_personal' '00000000' %}`.replace('00000000', row.dataset.dni);
+  document.getElementById('form-title').textContent = 'Editar Personal';
+  document.getElementById('dni').readOnly = true;
+  document.getElementById('nombres').readOnly = false;
+  document.getElementById('apellidos').readOnly = false;
+  
+  document.getElementById('formPersonal').classList.add('active');
+  document.getElementById('formPersonal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Eliminar personal
+function eliminarPersonal(dni) {
+  if (confirm('¿Está seguro de eliminar este personal?')) {
+    window.location.href = `{% url 'eliminar_personal' '00000000' %}`.replace('00000000', dni);
+  }
+}
+
+// Reactivar personal
+function reactivarPersonal(dni) {
+  if (confirm('¿Está seguro de reactivar este personal?')) {
+    window.location.href = `{% url 'personal_reactivar' '00000000' %}`.replace('00000000', dni);
+  }
+}
+</script>
+{% endblock %}
+
+    const inputId = document.getElementById("idPersonal");
+    const inputDNI = document.getElementById("dni");
+    const inputNombres = document.getElementById("nombres");
+    const inputApellidoPaterno = document.getElementById("apellido_paterno");
+    const inputApellidoMaterno = document.getElementById("apellido_materno");
+    const inputTelefono = document.getElementById("telefono");
+    const inputCorreo = document.getElementById("correo");
+    const selectArea = document.getElementById("area");
+    const selectCargo = document.getElementById("cargo");
+
+    const originalAction = "{% url 'crear_personal' %}";
+
+    function restablecerCampos() {
+      const nombres = document.getElementById("nombres");
+      const apellidoPaterno = document.getElementById("apellido_paterno");
+      const apellidoMaterno = document.getElementById("apellido_materno");
+      
+      nombres.style.backgroundColor = "";
+      nombres.readOnly = false;
+      apellidoPaterno.style.backgroundColor = "";
+      apellidoPaterno.readOnly = false;
+      apellidoMaterno.style.backgroundColor = "";
+      apellidoMaterno.readOnly = false;
+    }
+
+    btnMostrar.addEventListener("click", () => {
+      form.style.display = "block";
+      btnMostrar.style.display = "none";
+      formElement.action = originalAction;
+      formElement.reset();
+      inputId.value = '';
+      restablecerCampos();
+    });
+
+    btnCancelar.addEventListener("click", () => {
+      form.style.display = "none";
+      btnMostrar.style.display = "inline-block";
+      formElement.action = originalAction;
+      formElement.reset();
+      inputId.value = '';
+      restablecerCampos();
+    });
+
+    const botonesEditar = document.querySelectorAll(".btn-editar");
+    botonesEditar.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        inputId.value = this.getAttribute("data-id");
+        inputDNI.value = this.getAttribute("data-dni");
+        inputNombres.value = this.getAttribute("data-nombres");
+        inputApellidoPaterno.value = this.getAttribute("data-apellido-paterno");
+        inputApellidoMaterno.value = this.getAttribute("data-apellido-materno");
+        inputTelefono.value = this.getAttribute("data-telefono");
+        inputCorreo.value = this.getAttribute("data-correo");
+        selectArea.value = this.getAttribute("data-area");
+        selectCargo.value = this.getAttribute("data-cargo");
+
+        const editUrl = "{% url 'editar_personal' 0 %}".replace("0", inputId.value);
+        formElement.action = editUrl;
+
+        form.style.display = "block";
+        btnMostrar.style.display = "none";
+      });
+    });
+
+    // Filtro y paginación
+    const tabla = document.getElementById("tablaPersonal");
+    const buscar = document.getElementById("buscarPersonal");
+    const filtroEstado = document.getElementById("filtroEstado");
+    const mostrar = document.getElementById("mostrar");
+    const paginacion = document.getElementById("paginacion");
+    const infoRegistros = document.getElementById("infoRegistros");
+
+    const todasLasFilas = Array.from(tabla.querySelectorAll("tr")).filter(
+      row => row.querySelector(".estado") !== null
+    );
+
+    let rows = [...todasLasFilas];
+    let paginaActual = 1;
+    let filasPorPagina = parseInt(mostrar.value);
+
+    function mostrarPagina(pagina) {
+      const inicio = (pagina - 1) * filasPorPagina;
+      const fin = inicio + filasPorPagina;
+      todasLasFilas.forEach(fila => fila.style.display = "none");
+      rows.forEach((fila, i) => {
+        if (i >= inicio && i < fin) fila.style.display = "";
+      });
+      actualizarInfo(pagina);
+      actualizarPaginacion(pagina);
+    }
+
+    function actualizarInfo(pagina) {
+      const total = rows.length;
+      const inicio = (pagina - 1) * filasPorPagina + 1;
+      const fin = Math.min(inicio + filasPorPagina - 1, total);
+      infoRegistros.textContent = total === 0
+        ? "No se encontraron resultados."
+        : `Mostrando de ${inicio} a ${fin} de ${total} registros`;
+    }
+
+    function actualizarPaginacion(pagina) {
+      const totalPaginas = Math.ceil(rows.length / filasPorPagina);
+      paginacion.innerHTML = "";
+
+      if (pagina > 1) {
+        const prev = document.createElement("button");
+        prev.textContent = "Anterior";
+        prev.onclick = () => { paginaActual--; mostrarPagina(paginaActual); };
+        paginacion.appendChild(prev);
+      }
+
+      for (let i = 1; i <= totalPaginas; i++) {
+        const btn = document.createElement("button");
+        btn.textContent = i;
+        if (i === pagina) btn.classList.add("active");
+        btn.onclick = () => { paginaActual = i; mostrarPagina(i); };
+        paginacion.appendChild(btn);
+      }
+
+      if (pagina < totalPaginas) {
+        const next = document.createElement("button");
+        next.textContent = "Siguiente";
+        next.onclick = () => { paginaActual++; mostrarPagina(paginaActual); };
+        paginacion.appendChild(next);
+      }
+    }
+
+    function aplicarFiltro() {
+      const texto = buscar.value.toLowerCase();
+      const estadoSeleccionado = filtroEstado.value.toLowerCase();
+
+      rows = todasLasFilas.filter(row => {
+        const spanEstado = row.querySelector(".estado");
+        if (!spanEstado) return false;
+
+        const estado = spanEstado.classList.contains("activo") ? "activo" : "inactivo";
+        const coincideEstado = estadoSeleccionado === "" || estado === estadoSeleccionado;
+        const coincideTexto = row.textContent.toLowerCase().includes(texto);
+
+        return coincideTexto && coincideEstado;
+      });
+
+      paginaActual = 1;
+      mostrarPagina(paginaActual);
+    }
+
+    buscar.addEventListener("keyup", aplicarFiltro);
+    filtroEstado.addEventListener("change", aplicarFiltro);
+    mostrar.addEventListener("change", () => {
+      filasPorPagina = parseInt(mostrar.value);
+      paginaActual = 1;
+      mostrarPagina(paginaActual);
+    });
+
+    // Función para buscar DNI
+    const btnBuscarDNI = document.getElementById("btnBuscarDNI");
+    if (btnBuscarDNI) {
+      btnBuscarDNI.addEventListener("click", function() {
+        const dni = document.getElementById("dni").value;
+        if (dni.length === 8) {
+          console.log("Buscando DNI:", dni);
+          fetch(`/api/dni/${dni}/`)
+            .then(response => {
+              console.log("Response status:", response.status);
+              if (!response.ok) {
+                throw new Error('Network response was not ok');
+              }
+              return response.json();
+            })
+            .then(data => {
+              console.log("Datos recibidos:", data);
+              console.log("Raw data de la API:", data.raw_data);
+              
+              if (data.error) {
+                alert("Error: " + data.error);
+                return;
+              }
+              
+              // Llenar campos y hacerlos grises/readonly
+              const nombres = document.getElementById("nombres");
+              const apellidoPaterno = document.getElementById("apellido_paterno");
+              const apellidoMaterno = document.getElementById("apellido_materno");
+              
+              let camposCompletados = 0;
+              
+              if (data.nombres && data.nombres.trim() !== "") {
+                nombres.value = data.nombres;
+                nombres.style.backgroundColor = "#f5f5f5";
+                nombres.readOnly = true;
+                camposCompletados++;
+              }
+              
+              if (data.apellido_paterno && data.apellido_paterno.trim() !== "") {
+                apellidoPaterno.value = data.apellido_paterno;
+                apellidoPaterno.style.backgroundColor = "#f5f5f5";
+                apellidoPaterno.readOnly = true;
+                camposCompletados++;
+              }
+              
+              if (data.apellido_materno && data.apellido_materno.trim() !== "") {
+                apellidoMaterno.value = data.apellido_materno;
+                apellidoMaterno.style.backgroundColor = "#f5f5f5";
+                apellidoMaterno.readOnly = true;
+                camposCompletados++;
+              }
+              
+              if (camposCompletados > 0) {
+                alert(`Datos encontrados: ${camposCompletados} campos completados automáticamente`);
+              } else {
+                alert("No se encontraron datos para este DNI");
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              alert("Error al consultar el DNI: " + error.message);
+            });
+        } else {
+          alert("Ingrese un DNI válido de 8 dígitos.");
+        }
+      });
+    }
+
+    aplicarFiltro();
+  });
+</script>
+{% endblock %}

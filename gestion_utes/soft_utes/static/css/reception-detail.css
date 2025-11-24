@@ -1,0 +1,441 @@
+/* Minimal layout for the reception detail view */
+
+.reception-detail-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 0 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.reception-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 30px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 28px 64px -42px rgba(15, 23, 42, 0.25);
+}
+
+.reception-detail-header__info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reception-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.reception-detail-header__info h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.reception-detail-header__info p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.reception-detail-header__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.reception-detail-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: #e2e8f0;
+  color: #1f2937;
+}
+
+.reception-detail-status--pendiente,
+.reception-detail-status--en-proceso {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.reception-detail-status--registrado,
+.reception-detail-status--sin-estado {
+  background: #e0f2fe;
+  color: #1d4ed8;
+}
+
+.reception-detail-status--cerrado,
+.reception-detail-status--completado,
+.reception-detail-status--entregado {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.reception-detail-status--anulado,
+.reception-detail-status--cancelado {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.reception-detail-header__actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.reception-detail-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.reception-detail-button--ghost {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.reception-detail-button--ghost:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.reception-detail-button--primary {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.reception-detail-button--primary:hover {
+  background: linear-gradient(135deg, #1e40af, #1d4ed8);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+}
+
+.reception-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px 28px;
+  box-shadow: 0 24px 54px -40px rgba(15, 23, 42, 0.22);
+}
+
+.reception-detail-card--list {
+  gap: 22px;
+}
+
+.reception-detail-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.reception-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 20px;
+}
+
+.reception-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reception-detail-item__label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.reception-detail-item__value {
+  font-size: 15px;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.reception-detail-item--full {
+  grid-column: 1 / -1;
+}
+
+.reception-detail-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.reception-detail-subsection__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reception-detail-grid--compact {
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.reception-detail-message {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed #cbd5f5;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.reception-detail-equipment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.reception-detail-equipment {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px 22px;
+  background: #f8fafc;
+}
+
+.reception-detail-equipment__body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.reception-detail-equipment__media {
+  width: 200px;
+  height: 200px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.reception-detail-equipment__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.reception-detail-equipment__media--empty {
+  border-style: dashed;
+  background: #f8fafc;
+  color: #94a3b8;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.reception-detail-equipment__media-icon {
+  font-size: 28px;
+}
+
+.reception-detail-equipment__media-text {
+  font-size: 12px;
+}
+
+.reception-detail-equipment__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reception-detail-equipment__header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.reception-detail-equipment__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reception-detail-incidences-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.reception-detail-incidences-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reception-detail-incidences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reception-detail-equipment__incidence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reception-detail-equipment__category {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.reception-detail-equipment__description {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.reception-detail-equipment__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 18px;
+}
+
+.reception-detail-equipment__grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reception-detail-equipment__grid dt {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.reception-detail-equipment__grid dd {
+  margin: 0;
+  font-size: 14px;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .reception-detail-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reception-detail-header__meta {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .reception-detail-header__actions {
+    width: 100%;
+  }
+
+  .reception-detail-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .reception-detail-card {
+    padding: 22px 20px;
+  }
+
+  .reception-detail-equipment__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reception-detail-equipment__body {
+    grid-template-columns: 1fr;
+  }
+
+  .reception-detail-equipment__media {
+    width: 100%;
+    max-width: 240px;
+    margin-bottom: 12px;
+  }
+}

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Categorías de Incidencias{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/module-manager.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container module-shell">
+  <div class="module-shell__header">
+    <div class="module-shell__title">
+      <h1>Categorías de incidencias</h1>
+      <p>Organiza las categorías base para clasificar tus incidencias.</p>
+    </div>
+    <div class="module-shell__actions">
+      <button id="btnNuevaCategoria" type="button" class="module-button module-button--primary">
+        <i class="fas fa-plus"></i>
+        Nueva categoría
+      </button>
+    </div>
+  </div>
+
+  <div id="formCategoria" class="module-card module-form" style="display: none;">
+    <div class="module-card__head">
+      <h2>Registrar categoría</h2>
+      <span class="module-inline-info">
+        <i class="fas fa-layer-group"></i>
+        Define familias de incidencias para agilizar los reportes.</span>
+    </div>
+    <form id="formularioCategoria" method="POST" action="{% url 'listar_categorias' %}">
+      {% csrf_token %}
+      <input type="hidden" id="idCategoria" name="idCategoria">
+
+      <div class="module-form-grid">
+        <div class="module-form">
+          <label for="nombreCategoria">Nombre de la categoría *</label>
+          <input type="text" id="nombreCategoria" name="nombreCategoria" class="module-input" required placeholder="Ej: Hardware, Software">
+        </div>
+      </div>
+
+      <div class="module-form__actions">
+        <button type="submit" class="module-button module-button--primary">
+          <i class="fas fa-save"></i>
+          Guardar
+        </button>
+        <button type="button" id="btnCancelar" class="module-button module-button--ghost">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="module-card">
+    <div class="module-card__head">
+      <div>
+        <h2>Categorías registradas</h2>
+        <span class="module-inline-info">
+          <i class="fas fa-database"></i>
+          Total: {{ categorias|length }}
+        </span>
+      </div>
+      <div class="module-filter-bar">
+        <div class="module-filter-group">
+          <label for="mostrar">Mostrar</label>
+          <select id="mostrar" class="module-select">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+          <span>registros</span>
+        </div>
+        <div class="module-filter-group">
+          <input type="text" id="buscarCategorias" class="module-input module-search" placeholder="Buscar...">
+          <select id="filtroEstado" class="module-select">
+            <option value="">Todos los estados</option>
+            <option value="activo">ACTIVO</option>
+            <option value="inactivo">INACTIVO</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-table-wrapper">
+      <table class="module-table equipos-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Incidencias</th>
+            <th>Estado</th>
+            <th>Operaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for categoria in categorias %}
+          <tr>
+            <td>#{{ categoria.idCategoria }}</td>
+            <td><strong>{{ categoria.nombreCategoria }}</strong></td>
+            <td>
+              <span class="module-chip">
+                <i class="fas fa-clipboard-list"></i>
+                {{ categoria.incidencias_count|default:"0" }} incidencias
+              </span>
+            </td>
+            <td><span class="estado activo">ACTIVO</span></td>
+            <td>
+              <div class="module-actions">
+                <button type="button"
+                        class="module-button module-button--ghost editar-btn"
+                        data-id="{{ categoria.idCategoria }}"
+                        data-nombre="{{ categoria.nombreCategoria }}">
+                  <i class="fas fa-pen"></i>
+                  Editar
+                </button>
+                <form method="post"
+                      action="{% url 'eliminar_categoria' categoria.idCategoria %}"
+                      onsubmit="return confirm('¿Eliminar esta categoría definitivamente?');">
+                  {% csrf_token %}
+                  <button type="submit" class="module-button module-button--danger">
+                    <i class="fas fa-trash"></i>
+                    Eliminar
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="module-empty">
+                <i class="fas fa-folder-open fa-lg"></i>
+                <h3>No hay categorías registradas</h3>
+                <p>Agrega tu primera categoría para comenzar a clasificar incidencias.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="module-pagination">
+      <p id="infoRegistros"></p>
+      <div class="module-pagination__controls" id="paginacion"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/categoria.js' %}"></script>
+{% endblock %}

@@ -26,56 +26,14 @@
   left: 0;
   z-index: 1000;
   display: flex;
-  justify-content: space-between;
+  /* Anclar el contenido (usuario) a la derecha */
+  justify-content: flex-end;
   align-items: center;
-  padding: 0 20px;
+  padding: 0 10px; /* pega un poco más hacia la esquina */
 }
 
 /* Contenedor izquierdo (logo y título) */
-.topbar-brand-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.topbar-logo {
-  height: 48px; /* Aumenta el tamaño */
-  width: 48px;  /* Asegura proporción cuadrada */
-  border-radius: 50%; /* Hace que el borde sea circular */
-  border: 2px solid var(--color-light); /* Borde visible con color claro */
-  object-fit: cover; /* Asegura que la imagen se ajuste correctamente */
-  transition: transform 0.3s ease;
-}
-
-
-.topbar-logo:hover {
-  transform: scale(1.05);
-}
-
-.topbar-texts {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.topbar-subtitle {
-  color: var(--color-text); /* color blanco sólido */
-  font-size: 0.85rem;
-  font-weight: 400;
-  margin-top: 2px;
-}
-
-.topbar-title {
-  color: var(--color-text);
-  font-size: 1.2rem;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  transition: color 0.3s ease;
-}
-
-.topbar-title:hover {
-  color: var(--color-light);
-}
+/* Se eliminó el bloque de branding (logo/títulos) del topbar */
 
 /* Contenedor derecho (elementos de usuario) */
 .topbar-user-container {
@@ -83,6 +41,10 @@
   align-items: center;
   gap: 25px;
   height: 100%;
+  z-index: 1001; /* por encima del sidebar toggler */
+  margin-right: 0;
+  /* Empuja este bloque a la esquina derecha */
+  margin-left: auto;
 }
 
 /* Información de usuario */
@@ -146,7 +108,7 @@
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s ease;
-  z-index: 1001;
+  z-index: 1002;
 }
 
 .user-dropdown:hover .dropdown-menu,
@@ -183,7 +145,7 @@
   margin: 5px 0;
 }
 
-/* Toggler para móvil */
+/* Toggler del Topbar (usuario) */
 .topbar-toggler {
   display: none;
   background: transparent;
@@ -191,8 +153,8 @@
   color: white;
   font-size: 1.5rem;
   cursor: pointer;
-  margin-left: auto;
   padding: 0 15px;
+  z-index: 1001;
 }
 
 /* Responsive */
@@ -200,12 +162,11 @@
   .topbar {
     padding: 0 10px;
   }
-  
+
   .topbar-toggler {
     display: block;
-    order: 2;
   }
-  
+
   .topbar-user-container {
     position: fixed;
     top: 60px;
@@ -222,30 +183,28 @@
     height: auto;
     align-items: flex-start;
   }
-  
+
   .topbar-user-container.active {
     transform: translateY(0);
     opacity: 1;
   }
-  
+
   .user-info {
     text-align: left;
     width: 100%;
   }
-  
+
   .user-dropdown {
     width: 100%;
     height: auto;
     justify-content: flex-start;
   }
-  
+
   .dropdown-menu {
     position: relative;
     width: 100%;
     margin-top: 10px;
     box-shadow: none;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.95);
   }
-
-
 }

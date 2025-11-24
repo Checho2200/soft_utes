@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const formElement = document.getElementById("establecimientoForm");
   const inputId = document.getElementById("idEstablecimiento");
   const inputNombre = document.getElementById("nombre");
+  const selectMicrored = document.getElementById("microred");
+  const inputEstado = document.getElementById("estado");
 
   const tabla = document.getElementById("tablaEstablecimientos");
   const buscar = document.getElementById("buscarEstablecimiento");
@@ -13,32 +15,38 @@ document.addEventListener("DOMContentLoaded", function () {
   const paginacion = document.getElementById("paginacion");
   const infoRegistros = document.getElementById("infoRegistros");
 
-  let todasLasFilas = Array.from(tabla.querySelectorAll("tbody tr"));
+  let todasLasFilas = Array.from(tabla.querySelectorAll("tr"));
   let rows = [...todasLasFilas];
   let paginaActual = 1;
   let filasPorPagina = parseInt(mostrar.value);
 
+  const resetForm = () => {
+    formElement.action = ESTABLECIMIENTO_CREATE_URL;
+    formElement.reset();
+    inputId.value = "";
+    selectMicrored.value = "";
+    inputEstado.value = "ACTIVO";
+  };
+
   btnMostrar.addEventListener("click", () => {
     form.style.display = "block";
     btnMostrar.style.display = "none";
-    formElement.action = ESTABLECIMIENTO_CREATE_URL;
-    formElement.reset();
-    inputId.value = '';
+    resetForm();
   });
 
   btnCancelar.addEventListener("click", () => {
     form.style.display = "none";
     btnMostrar.style.display = "inline-block";
-    formElement.action = ESTABLECIMIENTO_CREATE_URL;
-    formElement.reset();
-    inputId.value = '';
+    resetForm();
   });
 
   document.querySelectorAll(".btn-editar").forEach(btn => {
     btn.addEventListener("click", () => {
       inputId.value = btn.dataset.id;
       inputNombre.value = btn.dataset.nombre;
-      formElement.action = `/establecimientos/editar/${btn.dataset.id}/`;
+      selectMicrored.value = btn.dataset.microred || "";
+      inputEstado.value = (btn.dataset.estado || "ACTIVO").toUpperCase();
+      formElement.action = btn.dataset.editUrl;
       form.style.display = "block";
       btnMostrar.style.display = "none";
     });

@@ -1,0 +1,135 @@
+{% extends base_template %}
+{% load static %}
+
+{% block title %}Gestión de Microredes{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'estilos_formularios.css' %}">
+<link rel="stylesheet" href="{% static 'extras.css' %}">
+<style>
+  #formMicrored { display: none; }
+  .pagination {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+    justify-content: center;
+  }
+  .pagination button {
+    padding: 5px 12px;
+    border: none;
+    border-radius: 5px;
+    background: #e2e8f0;
+    cursor: pointer;
+  }
+  .pagination button.active {
+    background: #2b6cb0;
+    color: white;
+    font-weight: bold;
+  }
+
+  .flex-between { display: flex; justify-content: space-between; gap: 1rem; }
+  .flex-gap { display: flex; gap: 0.5rem; }
+  .info-text { font-size: 14px; color: #4a5568; margin-top: 10px; }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="container">
+  <h1>Microredes</h1>
+
+  <div class="form-row">
+    <button id="btnMostrarMicrored" class="btn-guardar">Nueva Microred</button>
+  </div>
+
+  <div id="formMicrored" class="card">
+    <form method="post" id="microredForm" action="{% url 'crear_microred' %}">
+      {% csrf_token %}
+      <input type="hidden" id="idMicrored" name="idMicroRed">
+      <input type="hidden" id="estadoMicrored" name="estado" value="ACTIVO">
+      <div class="form-row">
+        <label for="nombreMicrored">Nombre de la Microred:</label>
+        <input type="text" id="nombreMicrored" name="nombre" required>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="btnCancelarMicrored" class="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn-guardar">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-lista">
+    <div class="table-header">
+      <h2>Lista de Microredes</h2>
+      <div class="flex-between">
+        <div>
+          <label>Mostrar</label>
+          <select id="microredMostrar">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+          <span>registros</span>
+        </div>
+        <div class="flex-gap">
+          <input type="text" id="buscarMicrored" class="search-input" placeholder="🔍 Buscar...">
+          <select id="microredFiltroEstado" class="select-row">
+            <option value="">Todos</option>
+            <option value="activo">ACTIVO</option>
+            <option value="inactivo">INACTIVO</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <table class="equipos-table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Estado</th>
+          <th>Operaciones</th>
+        </tr>
+      </thead>
+      <tbody id="tablaMicrored">
+        {% for microred in microredes %}
+        <tr>
+          <td>{{ microred.nombreMicroRed }}</td>
+          <td>
+            <span class="estado {% if microred.estado == 'ACTIVO' %}activo{% else %}inactivo{% endif %}">
+              {{ microred.estado }}
+            </span>
+          </td>
+          <td>
+            {% if microred.estado == 'ACTIVO' %}
+              <button class="btn amarillo btn-microred-editar"
+                data-id="{{ microred.idMicroRed }}"
+                data-nombre="{{ microred.nombreMicroRed }}"
+                data-estado="{{ microred.estado }}"
+                data-edit-url="{% url 'editar_microred' microred.idMicroRed %}">
+                ✏️ Editar
+              </button>
+              <a href="{% url 'eliminar_microred' microred.idMicroRed %}" class="btn rojo">🗑 Dar de Baja</a>
+            {% else %}
+              <a href="{% url 'reactivar_microred' microred.idMicroRed %}" class="btn morado">✅ Reactivar</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="3" class="no-data">No hay microredes registradas</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p id="microredInfo" class="info-text"></p>
+    <div class="pagination" id="microredPaginacion"></div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  const MICRORED_CREATE_URL = "{% url 'crear_microred' %}";
+</script>
+<script src="{% static 'js/gestor_microred.js' %}"></script>
+{% endblock extra_js %}

@@ -52,15 +52,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
   guardarTodosBtn.addEventListener("click", async () => {
     const formularios = document.querySelectorAll(".form-componente-lote");
-    let errores = 0;
-
-    // Capturamos las características generales (del DOM principal)
     const caracteristicas = Array.from(document.querySelectorAll("#characteristicsContainer input"));
+    const seriesLote = new Set();
+    let errores = 0;
+    let formulariosValidos = [];
 
-    for (const form of formularios) {
+    formularios.forEach((form) => {
+      const numeroSerie = form.querySelector("[name='numeroSerie']").value.trim();
+      let hayError = false;
+
+      form.style.border = "none";
+
+      if (!numeroSerie) {
+        form.style.border = "2px solid red";
+        hayError = true;
+      }
+
+      if (seriesLote.has(numeroSerie)) {
+        form.style.border = "2px solid red";
+        hayError = true;
+      }
+
+      caracteristicas.forEach((input) => {
+        if (input.hasAttribute("required") && !input.value.trim()) {
+          form.style.border = "2px solid red";
+          hayError = true;
+        }
+      });
+
+      if (hayError) {
+        errores++;
+      } else {
+        seriesLote.add(numeroSerie);
+        formulariosValidos.push(form);
+      }
+    });
+
+    if (errores > 0) {
+      alert(`⚠️ Corrige los errores en ${errores} formulario(s) antes de continuar.`);
+      return;
+    }
+
+    let erroresEnvio = 0;
+
+    for (const form of formulariosValidos) {
       const formData = new FormData(form);
-
-      // Agregamos las características generales al formData
       caracteristicas.forEach(input => {
         formData.append(input.name, input.value);
       });
@@ -78,17 +114,17 @@ document.addEventListener("DOMContentLoaded", () => {
         form.querySelectorAll("input").forEach(i => i.disabled = true);
 
       } catch (err) {
-        errores++;
+        erroresEnvio++;
         form.style.border = "2px solid red";
         console.error(err);
       }
     }
 
-    if (errores === 0) {
-      alert("✅ Todos los componentes fueron registrados.");
+    if (erroresEnvio === 0) {
+      alert("✅ Todos los componentes fueron registrados correctamente.");
       window.location.href = URL_LISTA_COMPONENTES;
     } else {
-      alert(`⚠️ Se registraron con errores ${errores} componentes.`);
+      alert(`⚠️ Se detectaron errores en ${erroresEnvio} formulario(s) durante el registro.`);
     }
   });
 });

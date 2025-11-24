@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acta de Entrega - {{ equipo.idTipoEquipo.nombre|upper }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .document {
+            max-width: 850px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: underline;
+            margin-bottom: 15px;
+        }
+
+        .intro-text {
+            text-align: justify;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-weight: bold;
+            text-decoration: underline;
+            margin: 12px 0 10px 0;
+            font-size: 13px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            font-size: 11px;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 4px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .orange-row {
+            background-color: #f4b084;
+            font-weight: bold;
+        }
+
+        .yellow-row {
+            background-color: #ffff00;
+            font-weight: bold;
+        }
+
+        .green-row {
+            background-color: #c6e0b4;
+        }
+
+        .field-label {
+            font-weight: bold;
+            width: 25%;
+        }
+
+        .equipment-id {
+            background-color: #4472c4;
+            color: white;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 5px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .signature-section {
+            text-align: center;
+            width: 48%;
+        }
+
+        .signature-line {
+            border-top: 2px solid #000;
+            margin-top: 35px;
+            padding-top: 8px;
+        }
+
+        .signature-info {
+            font-size: 10px;
+            line-height: 1.4;
+            margin-top: 5px;
+        }
+
+        .date {
+            text-align: center;
+            font-style: italic;
+            margin: 15px 0 10px 0;
+            font-size: 12px;
+        }
+
+        .signatures-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .signatures-header span {
+            width: 45%;
+            text-align: center;
+        }
+
+        /* ESTILOS OPTIMIZADOS PARA LA IMAGEN */
+        .equipment-image {
+            width: 100%;
+            height: 90px;
+            text-align: center;
+            padding: 4px 0;
+            background: #f9f9f9;
+            overflow: hidden;
+        }
+
+        .equipment-image img {
+            height: 100%;
+            width: auto;
+            display: inline-block;
+        }
+
+        .equipment-image span {
+            font-size: 9px;
+            color: #999;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: white;
+            }
+            .document {
+                box-shadow: none;
+                padding: 20px;
+            }
+            @page {
+                size: A4;
+                margin: 15mm;
+            }
+            
+            /* Optimización adicional para impresión */
+            .equipment-image {
+                height: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="document">
+        <div class="header">
+            <h1>ACTA DE ENTREGA - {{ equipo.idTipoEquipo.nombre|upper }}</h1>
+        </div>
+
+        <div class="intro-text">
+            {% with entrega=personal_entrega retorno=personal_retorno %}
+            El {{ entrega.idCargo.Descripcion|default:"Ing." }} <strong>{{ entrega.nombres_completos|default:"_________________" }}</strong>, identificado con DNI: <strong>{{ entrega.dni|default:"_________________" }}</strong>, entrega <strong>01 {{ equipo.idTipoEquipo.nombre|upper }}</strong> marca <strong>{% if equipo.idModelo %}{{ equipo.idModelo.idMarca.nombreMarca }}{% else %}_________________{% endif %}</strong> a <strong>{{ retorno.nombres_completos|default:"_________________" }}</strong> identificado con DNI: <strong>{{ retorno.dni|default:"_________________" }}</strong>, del establecimiento <strong>{{ recepcion.idEstablecimiento.NombreEstablecimiento|default:"_________________" }}</strong>.
+            {% endwith %}
+        </div>
+
+        <div class="section-title">DETALLE DEL EQUIPO Y SERVICIO</div>
+
+        <div class="equipment-id">{{ orden.codigoOrden|default:"_______" }}</div>
+
+        <table>
+            <tr>
+                <td class="field-label">TIPO EQUIPO</td>
+                <td colspan="3">{% if equipo.idTipoEquipo %}{{ equipo.idTipoEquipo.nombre }}{% endif %}</td>
+            </tr>
+            <tr>
+                <td class="field-label">ESTABLECIMIENTO</td>
+                <td colspan="3">{{ recepcion.idEstablecimiento.NombreEstablecimiento|default:"" }}</td>
+            </tr>
+            <tr>
+                <td class="field-label">ÁREA</td>
+                <td colspan="3">
+                    {% if recepcion.idAreaProcedencia %}
+                        {{ recepcion.idAreaProcedencia.areaNombre }}
+                    {% else %}
+                        Sin área registrada
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="field-label" style="width: 25%;">NOMBRE COMPLETO</td>
+                <td style="width: 25%;">{% if personal_retorno %}{{ personal_retorno.nombres_completos }}{% else %}{{ recepcion.idPersonalEnvia.nombres_completos|default:"" }}{% endif %}</td>
+                <td class="field-label" style="width: 25%;">CARGO</td>
+                <td style="width: 25%;">{% if personal_retorno and personal_retorno.idCargo %}{{ personal_retorno.idCargo.Descripcion }}{% elif recepcion.idPersonalEnvia.idCargo %}{{ recepcion.idPersonalEnvia.idCargo.Descripcion }}{% else %}Sin cargo registrado{% endif %}</td>
+            </tr>
+            <tr>
+                <td class="field-label" style="width: 25%;">TELÉFONO</td>
+                <td style="width: 25%;">{% if personal_retorno %}{{ personal_retorno.Telefono|default:"" }}{% else %}{{ recepcion.idPersonalEnvia.Telefono|default:"" }}{% endif %}</td>
+                <td class="field-label" style="width: 25%;">DNI</td>
+                <td style="width: 25%;">{% if personal_retorno %}{{ personal_retorno.dni|default:"" }}{% else %}{{ recepcion.idPersonalEnvia.dni|default:"" }}{% endif %}</td>
+            </tr>
+            <tr>
+                <td class="field-label">MARCA</td>
+                <td style="width: 25%;">{% if equipo.idModelo %}{{ equipo.idModelo.idMarca.nombreMarca }}{% endif %}</td>
+                <td class="field-label" style="width: 25%;">MODELO</td>
+                <td style="width: 25%;">{% if equipo.idModelo %}{{ equipo.idModelo.nombreModelo }}{% endif %}</td>
+            </tr>
+            <tr>
+                <td class="field-label">NÚMERO DE SERIE</td>
+                <td>{{ equipo.numeroSerie|default:"" }}</td>
+                <td class="field-label">CÓDIGO PATRIMONIAL</td>
+                <td>{{ equipo.codigoPatrimonial|default:"" }}</td>
+            </tr>
+            <tr>
+                <td class="field-label">IMAGEN DEL EQUIPO</td>
+                <td colspan="3">
+                    <div class="equipment-image">
+                        {% with modelo=equipo.idModelo %}
+                            {% if modelo and modelo.Imagen %}
+                                <img src="{{ modelo.Imagen.url }}" alt="Imagen del equipo" width="140" height="90" style="height:100%;width:auto;display:inline-block;">
+                            {% else %}
+                                <span>Sin imagen</span>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td class="field-label orange-row">INCIDENCIA:</td>
+                <td colspan="3" class="orange-row">
+                    {% if detalle.incidencias_reportadas %}
+                        {% for inc in detalle.incidencias_reportadas %}
+                            {{ inc.descripcion|default:"Sin descripción" }}{% if not forloop.last %} | {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="field-label yellow-row">DIAGNÓSTICO</td>
+                <td colspan="3" class="yellow-row">{{ detalle.diagnostico|default:""|linebreaksbr }}</td>
+            </tr>
+            <tr>
+                <td class="field-label green-row">SOLUCIÓN</td>
+                <td colspan="3" class="green-row">{{ detalle.solucion|default:""|linebreaksbr }}</td>
+            </tr>
+            <tr>
+                <td class="field-label">RECOMENDACIÓN</td>
+                <td colspan="3">{{ detalle.recomendacion|default:""|linebreaksbr }}</td>
+            </tr>
+        </table>
+
+        <div class="date"><em>Trujillo, {{ fecha_actual|date:"d" }} de {{ fecha_actual|date:"F" }} del {{ fecha_actual|date:"Y" }}</em></div>
+
+        <table style="width: 100%; margin-top: 25px; border: none;">
+            <tr style="border: none;">
+                <td style="width: 50%; text-align: center; border: none; padding: 0 10px; vertical-align: top;">
+                    <div style="font-weight: bold; font-size: 12px; margin-bottom: 8px;">Entregó Conforme</div>
+                    <div style="border-top: 2px solid #000; margin: 70px 20px 0 20px; padding-top: 8px;">
+                        <div style="font-size: 10px; line-height: 1.5;">
+                            {{ personal_entrega.nombres_completos|default:"_______________________" }}<br>
+                            DNI: {{ personal_entrega.dni|default:"_________________" }}<br>
+                            Área: {% if personal_entrega.idArea %}{{ personal_entrega.idArea.areaNombre }}{% else %}_______________{% endif %}<br>
+                            Móvil: {% if personal_entrega.Telefono %}{{ personal_entrega.Telefono }}{% else %}_______________{% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td style="width: 50%; text-align: center; border: none; padding: 0 10px; vertical-align: top;">
+                    <div style="font-weight: bold; font-size: 12px; margin-bottom: 8px;">Recibió Conforme</div>
+                    <div style="border-top: 2px solid #000; margin: 70px 20px 0 20px; padding-top: 8px;">
+                        <div style="font-size: 10px; line-height: 1.5;">
+                            {{ personal_retorno.nombres_completos|default:"_______________________" }}<br>
+                            DNI: {{ personal_retorno.dni|default:"_________________" }}<br>
+                            Área: {% if personal_retorno.idArea %}{{ personal_retorno.idArea.areaNombre }}{% else %}_______________{% endif %}<br>
+                            Móvil: {% if personal_retorno.Telefono %}{{ personal_retorno.Telefono }}{% else %}_______________{% endif %}
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

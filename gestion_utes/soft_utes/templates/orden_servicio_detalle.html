@@ -1,0 +1,661 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Orden {{ orden.codigoOrden }}{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/order-detail.css' %}">
+<style>
+.equipment-action-btn.is-loading {
+    pointer-events: none;
+    opacity: 0.8;
+}
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="order-detail-page">
+    <header class="order-detail-header">
+        <div class="order-detail-header__info">
+            <span class="order-detail-header__badge">Orden de servicio</span>
+            <h1>{{ orden.codigoOrden }}</h1>
+            <p>Creada el {{ orden.fechaCreacion|date:"d/m/Y H:i" }}</p>
+        </div>
+        <div class="order-detail-header__actions">
+            <div class="order-detail-header__buttons">
+                <a href="{% url 'listar_ordenes_servicio' %}"
+                   class="order-detail-button order-detail-button--ghost">
+                    <i class="fas fa-arrow-left"></i> Volver al listado
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="order-detail-section order-detail-section--summary">
+        <div class="order-detail-grid">
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Código de orden</span>
+                <span class="order-detail-tile__value">{{ orden.codigoOrden }}</span>
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Última actualización</span>
+                <span class="order-detail-tile__value">{{ orden.fechaActualizacion|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Recepción origen</span>
+                <a href="{% url 'detalle_recepcion' orden.idRecepcionEquipo.idRecepcionEquipo %}" class="order-detail-tile__value">
+                    {{ orden.idRecepcionEquipo.CodigoRecepcion }}
+                </a>
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Establecimiento</span>
+                <span class="order-detail-tile__value">{{ orden.idRecepcionEquipo.idEstablecimiento.NombreEstablecimiento }}</span>
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Personal que envía</span>
+                {% if orden.idRecepcionEquipo.idPersonalEnvia %}
+                    <span class="order-detail-tile__value">{{ orden.idRecepcionEquipo.idPersonalEnvia.nombres_completos }}</span>
+                    <span class="order-detail-tile__meta">{{ orden.idRecepcionEquipo.idPersonalEnvia.idCargo.Descripcion }} · {{ orden.idRecepcionEquipo.idPersonalEnvia.idArea.areaNombre }}</span>
+                    <span class="order-detail-tile__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalEnvia.dni }}</span>
+                    {% if orden.idRecepcionEquipo.idPersonalEnvia.Telefono %}
+                        <span class="order-detail-tile__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalEnvia.Telefono }}</span>
+                    {% endif %}
+                    {% if orden.idRecepcionEquipo.idPersonalEnvia.Correo %}
+                        <span class="order-detail-tile__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalEnvia.Correo }}</span>
+                    {% endif %}
+                {% else %}
+                    <span class="order-detail-tile__value">No registrado</span>
+                {% endif %}
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Jefe de establecimiento</span>
+                {% if orden.idRecepcionEquipo.idPersonalJefe %}
+                    <span class="order-detail-tile__value">{{ orden.idRecepcionEquipo.idPersonalJefe.nombres_completos }}</span>
+                    <span class="order-detail-tile__meta">{{ orden.idRecepcionEquipo.idPersonalJefe.idCargo.Descripcion }} · {{ orden.idRecepcionEquipo.idPersonalJefe.idArea.areaNombre }}</span>
+                    <span class="order-detail-tile__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalJefe.dni }}</span>
+                    {% if orden.idRecepcionEquipo.idPersonalJefe.Telefono %}
+                        <span class="order-detail-tile__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalJefe.Telefono }}</span>
+                    {% endif %}
+                    {% if orden.idRecepcionEquipo.idPersonalJefe.Correo %}
+                        <span class="order-detail-tile__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalJefe.Correo }}</span>
+                    {% endif %}
+                {% else %}
+                    <span class="order-detail-tile__value">No registrado</span>
+                {% endif %}
+            </div>
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Responsable TI receptor</span>
+                {% if orden.idRecepcionEquipo.idPersonalReceptor %}
+                    <span class="order-detail-tile__value">{{ orden.idRecepcionEquipo.idPersonalReceptor.nombres_completos }}</span>
+                    <span class="order-detail-tile__meta">
+                        {{ orden.idRecepcionEquipo.idPersonalReceptor.idCargo.Descripcion|default:"Sin cargo" }}
+                        {% if orden.idRecepcionEquipo.idPersonalReceptor.idArea %}
+                            · {{ orden.idRecepcionEquipo.idPersonalReceptor.idArea.areaNombre }}
+                        {% endif %}
+                    </span>
+                    <span class="order-detail-tile__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalReceptor.dni|default:"—" }}</span>
+                    {% if orden.idRecepcionEquipo.idPersonalReceptor.Telefono %}
+                        <span class="order-detail-tile__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalReceptor.Telefono }}</span>
+                    {% endif %}
+                    {% if orden.idRecepcionEquipo.idPersonalReceptor.Correo %}
+                        <span class="order-detail-tile__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalReceptor.Correo }}</span>
+                    {% endif %}
+                {% else %}
+                    <span class="order-detail-tile__value">No registrado</span>
+                {% endif %}
+            </div>
+            {% if usuario_actual %}
+            <div class="order-detail-tile">
+                <span class="order-detail-tile__label">Usuario autenticado</span>
+                <span class="order-detail-tile__value">{{ usuario_actual.nombre_corto|default:usuario_actual.nombre_completo }}</span>
+                {% if usuario_actual.dni %}<span class="order-detail-tile__meta">DNI: {{ usuario_actual.dni }}</span>{% endif %}
+                {% if usuario_actual.cargo %}<span class="order-detail-tile__meta">{{ usuario_actual.cargo }}</span>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if orden.observaciones %}
+            <div class="order-detail-note">
+                <h2>Observaciones generales</h2>
+                <p>{{ orden.observaciones|linebreaksbr }}</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="order-detail-section">
+        <header class="order-detail-section__header">
+            <h2><i class="fas fa-file-alt"></i> Recepción vinculada</h2>
+        </header>
+        <div class="order-detail-card">
+            <div class="order-detail-card__grid">
+                <div>
+                    <span class="order-detail-card__label">Fecha de recepción</span>
+                    <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.fechaDeRecepcion|date:"d/m/Y" }}</span>
+                </div>
+                <div>
+                    <span class="order-detail-card__label">Personal que envía</span>
+                    {% if orden.idRecepcionEquipo.idPersonalEnvia %}
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.idPersonalEnvia.nombres_completos }}</span>
+                        <span class="order-detail-card__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalEnvia.dni }}</span>
+                        <span class="order-detail-card__meta">Cargo: {{ orden.idRecepcionEquipo.idPersonalEnvia.idCargo.Descripcion }}</span>
+                        <span class="order-detail-card__meta">Área: {{ orden.idRecepcionEquipo.idPersonalEnvia.idArea.areaNombre }}</span>
+                        {% if orden.idRecepcionEquipo.idPersonalEnvia.Telefono %}
+                            <span class="order-detail-card__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalEnvia.Telefono }}</span>
+                        {% endif %}
+                        {% if orden.idRecepcionEquipo.idPersonalEnvia.Correo %}
+                            <span class="order-detail-card__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalEnvia.Correo }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="order-detail-card__value">No registrado</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="order-detail-card__label">Jefe de establecimiento</span>
+                    {% if orden.idRecepcionEquipo.idPersonalJefe %}
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.idPersonalJefe.nombres_completos }}</span>
+                        <span class="order-detail-card__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalJefe.dni }}</span>
+                        <span class="order-detail-card__meta">Cargo: {{ orden.idRecepcionEquipo.idPersonalJefe.idCargo.Descripcion }}</span>
+                        <span class="order-detail-card__meta">Área: {{ orden.idRecepcionEquipo.idPersonalJefe.idArea.areaNombre }}</span>
+                        {% if orden.idRecepcionEquipo.idPersonalJefe.Telefono %}
+                            <span class="order-detail-card__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalJefe.Telefono }}</span>
+                        {% endif %}
+                        {% if orden.idRecepcionEquipo.idPersonalJefe.Correo %}
+                            <span class="order-detail-card__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalJefe.Correo }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="order-detail-card__value">No registrado</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="order-detail-card__label">Área solicitante</span>
+                    {% if orden.idRecepcionEquipo.idAreaProcedencia %}
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.idAreaProcedencia.areaNombre }}</span>
+                    {% else %}
+                        <span class="order-detail-card__value">No registrado</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="order-detail-card__label">Responsable TI receptor</span>
+                    {% if orden.idRecepcionEquipo.idPersonalReceptor %}
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.idPersonalReceptor.nombres_completos }}</span>
+                        <span class="order-detail-card__meta">DNI: {{ orden.idRecepcionEquipo.idPersonalReceptor.dni|default:"—" }}</span>
+                        <span class="order-detail-card__meta">Cargo: {{ orden.idRecepcionEquipo.idPersonalReceptor.idCargo.Descripcion|default:"—" }}</span>
+                        {% if orden.idRecepcionEquipo.idPersonalReceptor.idArea %}
+                            <span class="order-detail-card__meta">Área: {{ orden.idRecepcionEquipo.idPersonalReceptor.idArea.areaNombre }}</span>
+                        {% endif %}
+                        {% if orden.idRecepcionEquipo.idPersonalReceptor.Telefono %}
+                            <span class="order-detail-card__meta">Teléfono: {{ orden.idRecepcionEquipo.idPersonalReceptor.Telefono }}</span>
+                        {% endif %}
+                        {% if orden.idRecepcionEquipo.idPersonalReceptor.Correo %}
+                            <span class="order-detail-card__meta">Correo: {{ orden.idRecepcionEquipo.idPersonalReceptor.Correo }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="order-detail-card__value">No registrado</span>
+                    {% endif %}
+                </div>
+                {% if usuario_actual %}
+                <div>
+                    <span class="order-detail-card__label">Usuario autenticado</span>
+                    <span class="order-detail-card__value">{{ usuario_actual.nombre_corto|default:usuario_actual.nombre_completo }}</span>
+                    {% if usuario_actual.dni %}<span class="order-detail-card__meta">DNI: {{ usuario_actual.dni }}</span>{% endif %}
+                    {% if usuario_actual.cargo %}<span class="order-detail-card__meta">{{ usuario_actual.cargo }}</span>{% endif %}
+                </div>
+                {% endif %}
+                <div>
+                    <span class="order-detail-card__label">Documento</span>
+                    <span class="order-detail-card__value">
+                        {{ orden.idRecepcionEquipo.idDocumento.idTipoDocumento.nombreTipoDocumento }} · {{ orden.idRecepcionEquipo.idDocumento.codigoDocumento }}
+                    </span>
+                </div>
+                {% if orden.idRecepcionEquipo.WhatsApp %}
+                    <div>
+                        <span class="order-detail-card__label">WhatsApp</span>
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.WhatsApp }}</span>
+                    </div>
+                {% endif %}
+                {% if orden.idRecepcionEquipo.correoEmergencia %}
+                    <div>
+                        <span class="order-detail-card__label">Correo de emergencia</span>
+                        <span class="order-detail-card__value">{{ orden.idRecepcionEquipo.correoEmergencia }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="order-detail-section">
+        <header class="order-detail-section__header">
+            <h2><i class="fas fa-laptop"></i> Equipos Atendidos</h2>
+        </header>
+        
+        {% for detalle in orden.detalles.all %}
+            <article class="equipment-card">
+                <!-- Header del Equipo -->
+                <div class="equipment-card__header">
+                    <div class="equipment-card__title-group">
+                        <div class="equipment-card__icon">
+                            <i class="fas fa-desktop"></i>
+                        </div>
+                        <div>
+                            <h3 class="equipment-card__title">{{ detalle.idEquipoInformatico.nombreEquipoInformatico }}</h3>
+                            <p class="equipment-card__subtitle">{{ detalle.idEquipoInformatico.idTipoEquipo.nombre }}</p>
+                        </div>
+                    </div>
+                    
+                    {% if detalle.idEstadoDeServicio %}
+                        <span class="equipment-status equipment-status--{{ detalle.idEstadoDeServicio.nombreEstadoDeServicio|slugify }}">
+                            <i class="fas fa-circle"></i>
+                            {{ detalle.idEstadoDeServicio.get_nombreEstadoDeServicio_display }}
+                        </span>
+                    {% else %}
+                        <span class="equipment-status equipment-status--sin-estado">
+                            <i class="fas fa-circle"></i>
+                            Sin estado asignado
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if detalle.comentarioEstado %}
+                <div class="equipment-status-comment">
+                    <i class="fas fa-comment-dots"></i>
+                    {{ detalle.comentarioEstado }}
+                </div>
+                {% endif %}
+
+                {% if detalle.idEstadoDeServicio and detalle.idEstadoDeServicio.nombreEstadoDeServicio|lower == 'devuelto' %}
+                {% with retorno=detalle.idPersonalRetorno envia=detalle.idOrdenServicio.idRecepcionEquipo.idPersonalEnvia %}
+                <div class="equipment-return">
+                    <div class="equipment-return__title">
+                        <i class="fas fa-people-carry"></i> Personal que retira
+                        </div>
+                        {% if retorno and not detalle.mismo_personal_retorno %}
+                            <div class="equipment-return__info">
+                                <div class="equipment-return__row">
+                                    <strong>{{ retorno.nombres_completos }}</strong>
+                                    <span class="equipment-return__dni">DNI: {{ retorno.dni|default:"—" }}</span>
+                                </div>
+                                <div class="equipment-return__row">
+                                    <span class="equipment-return__label">Cargo:</span>
+                                    <span class="equipment-return__value">{{ retorno.idCargo.Descripcion|default:"—" }}</span>
+                                    <span class="equipment-return__label">Tel:</span>
+                                    <span class="equipment-return__value">{{ retorno.Telefono|default:"—" }}</span>
+                                </div>
+                            </div>
+                        {% elif envia %}
+                            <div class="equipment-return__info">
+                                <div class="equipment-return__row">
+                                    <strong>{{ envia.nombres_completos }}</strong>
+                                    <span class="equipment-return__dni">DNI: {{ envia.dni|default:"—" }}</span>
+                                </div>
+                                <div class="equipment-return__row">
+                                    <span class="equipment-return__label">Cargo:</span>
+                                    <span class="equipment-return__value">{{ envia.idCargo.Descripcion|default:"—" }}</span>
+                                    <span class="equipment-return__label">Tel:</span>
+                                    <span class="equipment-return__value">{{ envia.Telefono|default:"—" }}</span>
+                                    <span class="equipment-return__tag">(Mismo que entregó)</span>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="equipment-return__info">
+                                No se registró personal de retiro.
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+
+                <h4 class="equipment-card__section-title">
+                    Detalle del Equipo y Servicio
+                    {% with sticker=detalle.sticker_resuelto %}
+                        {% if sticker %} - {{ sticker }}{% endif %}
+                    {% endwith %}
+                </h4>
+
+                <!-- Info del Equipo -->
+                <div class="equipment-card__info-grid">
+                    {% if detalle.idEquipoInformatico.idModelo %}
+                    <div class="info-item">
+                        <span class="info-label">Marca / Modelo</span>
+                        <span class="info-value">{{ detalle.idEquipoInformatico.idModelo.idMarca.nombreMarca }} {{ detalle.idEquipoInformatico.idModelo.nombreModelo }}</span>
+                    </div>
+                    {% endif %}
+                    {% if detalle.idEquipoInformatico.codigoPatrimonial %}
+                    <div class="info-item">
+                        <span class="info-label">Código Patrimonial</span>
+                        <span class="info-value">{{ detalle.idEquipoInformatico.codigoPatrimonial }}</span>
+                    </div>
+                    {% endif %}
+                    {% if detalle.idEquipoInformatico.numeroSerie %}
+                    <div class="info-item">
+                        <span class="info-label">Número de Serie</span>
+                        <span class="info-value">{{ detalle.idEquipoInformatico.numeroSerie }}</span>
+                    </div>
+                    {% endif %}
+                    {% if detalle.idEquipoInformatico.get_descripcionEquipo_display %}
+                    <div class="info-item">
+                        <span class="info-label">Descripción</span>
+                        <span class="info-value">{{ detalle.idEquipoInformatico.get_descripcionEquipo_display }}</span>
+                    </div>
+                    {% endif %}
+                    {% with sticker=detalle.sticker_resuelto %}
+                    {% if sticker %}
+                    <div class="info-item">
+                        <span class="info-label">ID Sticker</span>
+                        <span class="info-value">{{ sticker }}</span>
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+
+                {% if detalle.incidencias_reportadas %}
+                <div class="equipment-card__incidencias">
+                    <h4><i class="fas fa-exclamation-triangle"></i> Incidencias Reportadas</h4>
+                    <div class="incidencias-list">
+                        {% for incidencia in detalle.incidencias_reportadas %}
+                            <div class="incidencia-item">
+                                {% if incidencia.categoria %}
+                                    <span class="incidencia-badge">{{ incidencia.categoria }}</span>
+                                {% endif %}
+                                <span class="incidencia-text">{{ incidencia.descripcion }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Trabajo Técnico -->
+                {% if detalle.diagnostico or detalle.solucion or detalle.recomendacion %}
+                <div class="equipment-card__trabajo">
+                    <h4><i class="fas fa-wrench"></i> Trabajo Técnico Realizado</h4>
+                    <div class="trabajo-grid">
+                        {% if detalle.diagnostico %}
+                        <div class="trabajo-item">
+                            <div class="trabajo-label">Diagnóstico</div>
+                            <div class="trabajo-content">{{ detalle.diagnostico|linebreaksbr }}</div>
+                        </div>
+                        {% endif %}
+                        {% if detalle.solucion %}
+                        <div class="trabajo-item">
+                            <div class="trabajo-label">Solución Aplicada</div>
+                            <div class="trabajo-content">{{ detalle.solucion|linebreaksbr }}</div>
+                        </div>
+                        {% endif %}
+                        {% if detalle.recomendacion %}
+                        <div class="trabajo-item">
+                            <div class="trabajo-label">Recomendaciones</div>
+                            <div class="trabajo-content">{{ detalle.recomendacion|linebreaksbr }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Acciones del Equipo -->
+                <div class="equipment-card__actions">
+                    <h4><i class="fas fa-cog"></i> Acciones</h4>
+                    <div class="actions-grid">
+                        <div class="equipment-action-group">
+                            <span class="equipment-action-label">PDF de orden de servicio</span>
+                            <div class="equipment-action-buttons">
+                                {% if detalle.url_pdf_orden %}
+                                    <a href="{{ detalle.url_pdf_orden }}"
+                                       class="equipment-action-btn equipment-action-btn--primary"
+                                       target="_blank" rel="noopener"
+                                       data-endpoint="{% url 'api_pdf_links_detalle' detalle.idDetalleOrden %}"
+                                       data-kind="orden"
+                                       onclick="return abrirPdfDesdeDetalle(event);">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        <span>Abrir PDF</span>
+                                    </a>
+                                {% else %}
+                                    <span class="equipment-action-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        PDF generado automáticamente al guardar cambios
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if detalle.idEstadoDeServicio and detalle.idEstadoDeServicio.nombreEstadoDeServicio|lower == 'devuelto' %}
+                        <div class="equipment-action-group">
+                            <span class="equipment-action-label">Acta de entrega</span>
+                            <div class="equipment-action-buttons">
+                                {% if detalle.url_pdf_acta %}
+                                    <a href="{{ detalle.url_pdf_acta }}"
+                                       class="equipment-action-btn equipment-action-btn--primary equipment-action-btn--acta"
+                                       target="_blank" rel="noopener"
+                                       data-endpoint="{% url 'api_pdf_links_detalle' detalle.idDetalleOrden %}"
+                                       data-kind="acta"
+                                       onclick="return abrirPdfDesdeDetalle(event);">
+                                        <i class="fas fa-file-pdf"></i>
+                                        <span>Abrir Acta (Actualizada)</span>
+                                    </a>
+                                {% else %}
+                                    <span class="equipment-action-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        Acta generada automáticamente al guardar estado 'Devuelto'
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </section>
+
+    {% comment %}
+    Historial de cambios removido - HistorialEstadoServicio comentado en models.py
+    El estado ahora es por equipo (DetalleOrdenServicio), no por orden
+    {% endcomment %}
+    </div>
+{% endblock content %}
+
+<!-- Modal de Link PDF -->
+<div id="linkPdfModal" class="modal-eliminar modal-eliminar--link">
+    <div class="modal-eliminar__content link-modal__content">
+        <div class="link-modal__header">
+            <h3 class="link-modal__title">
+                <i class="fas fa-link"></i> Link público del PDF
+            </h3>
+            <button type="button" class="link-modal__close" onclick="cerrarModalLink()" aria-label="Cerrar modal">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+        <div class="link-modal__body">
+            <p class="link-modal__subtitle"><strong id="pdfTitulo"></strong> — <span id="pdfCodigo"></span></p>
+            <div class="link-modal__field">
+                <label class="link-modal__label">
+                    <i class="fas fa-cloud"></i> Link de Cloudinary
+                </label>
+                <div class="link-modal__input-group">
+                    <input type="text" id="linkPdfInput" class="link-modal__input" readonly>
+                    <button type="button" onclick="copiarLinkEquipo(event)" class="modal-eliminar__btn modal-eliminar__btn--primary">
+                        <i class="fas fa-copy"></i> Copiar
+                    </button>
+                </div>
+                <p class="link-modal__hint">
+                    <i class="fas fa-info-circle"></i> Este link es público y permanente. Puedes compartirlo con quien necesites.
+                </p>
+            </div>
+            <div class="link-modal__actions">
+                <a id="abrirPdfBtn" href="#" target="_blank" rel="noopener" class="modal-eliminar__btn modal-eliminar__btn--primary">
+                    <i class="fas fa-external-link-alt"></i> Abrir en nueva pestaña
+                </a>
+                <button type="button" class="modal-eliminar__btn modal-eliminar__btn--ghost" onclick="cerrarModalLink()">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Modal dinámico de links PDF
+function mostrarLinkPDF(equipo, url, tipo) {
+    const modal = document.getElementById('linkPdfModal');
+    const inputLink = document.getElementById('linkPdfInput');
+    const btnAbrir = document.getElementById('abrirPdfBtn');
+
+    if (!modal || !inputLink || !btnAbrir) {
+        console.warn('Modal de PDF no disponible en la vista actual');
+        return;
+    }
+
+    document.getElementById('pdfCodigo').textContent = equipo;
+    document.getElementById('pdfTitulo').textContent = tipo;
+    inputLink.value = url;
+    btnAbrir.href = url;
+
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function cerrarModalLink() {
+    const modal = document.getElementById('linkPdfModal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+}
+
+async function copiarLinkEquipo(evt) {
+    const inputLink = document.getElementById('linkPdfInput');
+    if (!inputLink) {
+        return;
+    }
+
+    const enlace = inputLink.value;
+    const btn = evt.currentTarget;
+    const textoOriginal = btn.innerHTML;
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(enlace);
+        } else {
+            inputLink.select();
+            inputLink.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+        }
+
+        btn.innerHTML = '<i class="fas fa-check"></i> Copiado';
+        btn.style.background = '#10b981';
+        btn.style.color = 'white';
+    } catch (error) {
+        alert('No se pudo copiar automáticamente. Copia el enlace manualmente.');
+    } finally {
+        setTimeout(() => {
+            btn.innerHTML = textoOriginal;
+            btn.style.background = '';
+            btn.style.color = '';
+        }, 2000);
+    }
+}
+
+async function abrirPdfDesdeDetalle(event) {
+    const link = event.currentTarget;
+    const endpoint = link?.dataset?.endpoint;
+    const kind = link?.dataset?.kind;
+    const fallbackUrl = link.getAttribute('href');
+
+    if (!endpoint || !kind) {
+        return true;
+    }
+
+    event.preventDefault();
+
+    const originalHTML = link.innerHTML;
+    link.classList.add('is-loading');
+    link.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Consultando';
+
+    try {
+        const response = await fetch(endpoint, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const payload = await response.json();
+        const documentos = Array.isArray(payload.documentos) ? payload.documentos : [];
+        const documento = documentos.find((doc) => doc.kind === kind && doc.url);
+
+        if (documento) {
+            window.open(documento.url, '_blank', 'noopener');
+        } else if (fallbackUrl) {
+            window.open(fallbackUrl, '_blank', 'noopener');
+        } else {
+            alert('Aún no hay un PDF disponible para este equipo.');
+        }
+    } catch (error) {
+        console.error('Error al obtener el PDF actualizado', error);
+        if (fallbackUrl) {
+            window.open(fallbackUrl, '_blank', 'noopener');
+        } else {
+            alert('No se pudo obtener el enlace actualizado.');
+        }
+    } finally {
+        link.innerHTML = originalHTML;
+        link.classList.remove('is-loading');
+    }
+
+    return false;
+}
+
+let pdfModalBound = false;
+
+function inicializarBotonesPdf() {
+    if (pdfModalBound) {
+        return;
+    }
+
+    const modal = document.getElementById('linkPdfModal');
+    const pdfButtons = document.querySelectorAll('.js-open-pdf');
+
+    if (!modal || pdfButtons.length === 0) {
+        return;
+    }
+
+    pdfButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const equipo = btn.dataset.equipo || 'Equipo';
+            const url = btn.dataset.pdfUrl;
+            const tipo = btn.dataset.pdfType || 'PDF';
+
+            if (!url) {
+                alert('No hay un enlace disponible para este PDF.');
+                return;
+            }
+
+            mostrarLinkPDF(equipo, url, tipo);
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            cerrarModalLink();
+        }
+    });
+
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+            cerrarModalLink();
+        }
+    });
+
+    pdfModalBound = true;
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inicializarBotonesPdf);
+} else {
+    inicializarBotonesPdf();
+}
+</script>
+{% endblock extra_js %}

@@ -1,0 +1,427 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Nota de Recepción - {{ recepcion.CodigoRecepcion }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10pt;
+            line-height: 1.3;
+            color: #000;
+        }
+
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #000;
+            margin-bottom: 10px;
+        }
+
+        .header-table td {
+            vertical-align: middle;
+            padding: 3px 5px;
+        }
+
+        .logo-cell {
+            width: 20%;
+        }
+
+        .logo-cell img {
+            height: 85px;
+            width: auto;
+        }
+
+        .entity-cell {
+            text-align: left;
+            font-size: 9pt;
+            line-height: 1.4;
+        }
+
+        .entity-cell strong {
+            font-size: 11pt;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .meta-cell {
+            width: 26%;
+        }
+
+        .meta-box {
+            border: 2px solid #000;
+            padding: 5px;
+            text-align: center;
+            font-size: 9pt;
+        }
+
+        .meta-box strong {
+            display: block;
+            font-size: 11pt;
+            margin-top: 3px;
+        }
+
+        .meta-separator {
+            margin: 6px 0;
+            border: none;
+            border-top: 1px solid #333;
+        }
+
+        .doc-title {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            margin: 6px 0 10px;
+            text-transform: uppercase;
+        }
+
+        .info-table,
+        .equipment-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+        }
+
+        .info-table th,
+        .info-table td {
+            border: 1px solid #333;
+            padding: 4px 6px;
+            text-align: left;
+            font-size: 9pt;
+            line-height: 1.3;
+        }
+
+        .info-table th {
+            width: 30%;
+            background-color: #e8e8e8;
+            font-weight: bold;
+        }
+
+        .equipment-table th,
+        .equipment-table td {
+            border: 1px solid #333;
+            padding: 4px;
+            font-size: 8.5pt;
+            line-height: 1.25;
+        }
+
+        .equipment-table th {
+            background-color: #d0d0d0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .equipment-table td {
+            vertical-align: top;
+        }
+
+        .col-num {
+            width: 3%;
+            text-align: center;
+            font-weight: bold;
+        }
+        .col-sticker {
+            width: 10%;
+            text-align: center;
+        }
+
+        .col-img {
+            width: 8%;
+            text-align: center;
+        }
+
+        .col-equipo {
+            width: 26%;
+        }
+
+        .col-identificacion {
+            width: 18%;
+        }
+
+        .equipo-img {
+            max-width: 55px;
+            max-height: 55px;
+            border: 1px solid #999;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .incidence-item {
+            margin: 0 0 3px 0;
+            padding: 2px 4px;
+            font-size: 8pt;
+            line-height: 1.3;
+            border-left: 2px solid #555;
+            background-color: transparent;
+        }
+
+        .incidence-item strong {
+            font-size: 8pt;
+            font-weight: bold;
+            margin-right: 3px;
+        }
+
+        .summary-line {
+            font-size: 9pt;
+            margin-bottom: 6px;
+            padding: 4px 6px;
+            background-color: #f5f5f5;
+            border-left: 3px solid #333;
+        }
+
+        .signature-table {
+            width: 100%;
+            margin-top: 110px;
+            text-align: center;
+            border-collapse: collapse;
+        }
+
+        .signature-table td {
+            width: 50%;
+            padding: 0 10px;
+            vertical-align: bottom;
+        }
+
+        .signature-box {
+            min-height: 280px;
+            padding-top: 60px;
+        }
+
+        .signature-line {
+            border-top: 1.5px solid #000;
+            margin: 60px 25px 12px;
+        }
+
+        .signature-name {
+            font-weight: bold;
+            font-size: 9pt;
+            margin: 0;
+            padding: 0;
+            line-height: 1.0;
+        }
+
+        .signature-dni {
+            font-size: 8pt;
+            margin: 0;
+            padding: 0;
+            line-height: 1.0;
+        }
+
+        .signature-cargo {
+            font-size: 8pt;
+            font-style: italic;
+            margin: 0;
+            padding: 0;
+            line-height: 1.0;
+        }
+
+        .footnote {
+            font-size: 7.5pt;
+            margin-top: 15px;
+            padding-top: 8px;
+            border-top: 1px solid #999;
+            color: #555;
+            text-align: center;
+        }
+
+        .small-text {
+            font-size: 8pt;
+            color: #444;
+        }
+
+        .cargo-label {
+            font-size: 8pt;
+            color: #555;
+            display: block;
+            margin-top: 1px;
+        }
+    </style>
+</head>
+<body>
+    <table class="header-table">
+        <tr>
+            <td class="logo-cell">
+                <img src="{{ logo_url }}" alt="Logo Red de Salud" width="260" height="250">
+            </td>
+            <td class="entity-cell">
+                <strong>RED DE SALUD TRUJILLO</strong>
+                Soporte Tecnologico<br>
+                Calle Las Turquesas 391 Urb. Santa Ines<br>
+                Trujillo, 13011 - La Libertad, Perú<br>
+                Phone: (+51) 915154917 - Secretaría<br>
+                Email: soportetecnico@ristrujillo.gob.pe
+            </td>
+            <td class="meta-cell">
+                <div class="meta-box">
+                    Fecha de recepción<br>
+                    <strong>{{ recepcion.fechaDeRecepcion|date:"d/m/Y" }}</strong>
+                    <hr class="meta-separator">
+                    Nota de recepción<br>
+                    <strong>{{ recepcion.CodigoRecepcion }}</strong>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="doc-title">Nota de Recepción de Equipos</div>
+
+    <table class="info-table">
+        <tr>
+            <th>Documento de respaldo</th>
+            <td>{{ recepcion.idDocumento.idTipoDocumento.nombreTipoDocumento }} - {{ recepcion.idDocumento.codigoDocumento }}</td>
+        </tr>
+        <tr>
+            <th>Fecha del documento</th>
+            <td>{{ recepcion.idDocumento.fechaDeDocumento|date:"d/m/Y" }}</td>
+        </tr>
+        <tr>
+            <th>Establecimiento remitente</th>
+            <td>{{ recepcion.idEstablecimiento.NombreEstablecimiento }}</td>
+        </tr>
+        {% if recepcion.idEstablecimiento.idMicroRed %}
+        <tr>
+            <th>Microred</th>
+            <td>{{ recepcion.idEstablecimiento.idMicroRed.nombreMicroRed }}</td>
+        </tr>
+        {% endif %}
+        {% if recepcion.idAreaProcedencia %}
+        <tr>
+            <th>Área solicitante</th>
+            <td>{{ recepcion.idAreaProcedencia.areaNombre }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+            <th>Personal que autoriza (Jefe de Establecimiento)</th>
+            <td>
+                {% if recepcion.idPersonalJefe %}
+                    {{ recepcion.idPersonalJefe.Nombres|first_name }} {{ recepcion.idPersonalJefe.ApellidoPaterno }} {{ recepcion.idPersonalJefe.ApellidoMaterno }}
+                    <span class="small-text"> - DNI: {{ recepcion.idPersonalJefe.dni }}</span>
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+        <tr>
+            <th>Personal que entrega/retira</th>
+            <td>
+                {% if personal_entrega_final %}
+                    {{ personal_entrega_final.Nombres|first_name }} {{ personal_entrega_final.ApellidoPaterno }} {{ personal_entrega_final.ApellidoMaterno }}
+                    <span class="small-text"> - DNI: {{ personal_entrega_final.dni }}</span>
+                    {% if not personal_entrega_es_mismo %}<br><span class="small-text">(Asignado para retiro)</span>{% endif %}
+                {% elif recepcion.idPersonalEnvia %}
+                    {{ recepcion.idPersonalEnvia.Nombres|first_name }} {{ recepcion.idPersonalEnvia.ApellidoPaterno }} {{ recepcion.idPersonalEnvia.ApellidoMaterno }}
+                    <span class="small-text"> - DNI: {{ recepcion.idPersonalEnvia.dni }}</span>
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <div class="summary-line">
+        Se registraron {{ total_equipos }} equipo{{ total_equipos|pluralize }} con {{ total_incidencias }} incidencia{{ total_incidencias|pluralize }} reportada{{ total_incidencias|pluralize }}.
+    </div>
+
+    <table class="equipment-table">
+        <thead>
+            <tr>
+                <th class="col-num">No.</th>
+                <th class="col-sticker">ID Sticker</th>
+                <th class="col-img">Imagen</th>
+                <th class="col-equipo">Equipo</th>
+                <th class="col-identificacion">Identificación</th>
+                <th>Incidencias reportadas</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if equipos_agrupados %}
+                {% for equipo, detalles in equipos_agrupados.items %}
+                <tr>
+                    <td class="text-center">{{ forloop.counter }}</td>
+                    <td class="text-center">
+                        {% with sticker=detalles.0.stickerId %}
+                            {{ sticker|default:'—' }}
+                        {% endwith %}
+                    </td>
+                    <td class="text-center">
+                        {% if equipo.idModelo.Imagen %}
+                            <img src="{{ equipo.idModelo.Imagen.url }}" alt="{{ equipo.idModelo.nombreModelo }}" class="equipo-img">
+                        {% else %}
+                            <span class="small-text">Sin imagen</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ equipo.nombreEquipoInformatico }}</strong><br>
+                        Tipo: {{ equipo.idTipoEquipo.nombre|default:"—" }}
+                        {% if equipo.idModelo %}<br>Marca: {{ equipo.idModelo.idMarca.nombreMarca }}{% endif %}
+                        {% if equipo.idModelo %}<br>Modelo: {{ equipo.idModelo.nombreModelo }}{% endif %}
+                    </td>
+                    <td>
+                        {% if equipo.numeroSerie %}Serie: {{ equipo.numeroSerie }}<br>{% endif %}
+                        {% if equipo.codigoPatrimonial %}Patrimonial: {{ equipo.codigoPatrimonial }}<br>{% endif %}
+                    </td>
+                    <td>
+                        {% for detalle in detalles %}
+                            <div class="incidence-item">
+                                <strong>{{ detalle.idIncidencia.idCategoria.nombreCategoria }}:</strong> {{ detalle.idIncidencia.descripcionIncidencia }}
+                            </div>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No se registraron equipos en esta recepción.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <table class="signature-table">
+        <tr>
+            <td>
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    {% if usuario_actual %}
+                        <div class="signature-name">
+                            {{ usuario_actual.nombre_completo }}{% if usuario_actual.dni %}<br>DNI: {{ usuario_actual.dni }}{% endif %}<br>{{ usuario_actual.cargo|default:"Personal que recibe (OGI)" }}
+                        </div>
+                    {% elif recepcion.idPersonalReceptor %}
+                        <div class="signature-name">{{ recepcion.idPersonalReceptor.Nombres|first_name }} {{ recepcion.idPersonalReceptor.ApellidoPaterno }} {{ recepcion.idPersonalReceptor.ApellidoMaterno }}<br>DNI: {{ recepcion.idPersonalReceptor.dni }}<br>{{ recepcion.idPersonalReceptor.idCargo.Descripcion|default:"Personal que recibe (OGI)" }}</div>
+                    {% else %}
+                        <span class="cargo-label">Personal que recibe (OGI)</span>
+                    {% endif %}
+                </div>
+            </td>
+            <td>
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    {% if personal_entrega_final %}
+                        <div class="signature-name">{{ personal_entrega_final.Nombres|first_name }} {{ personal_entrega_final.ApellidoPaterno }} {{ personal_entrega_final.ApellidoMaterno }}<br>DNI: {{ personal_entrega_final.dni }}<br>{{ personal_entrega_final.idCargo.Descripcion|default:"Personal que entrega/retira" }}</div>
+                    {% elif recepcion.idPersonalEnvia %}
+                        <div class="signature-name">{{ recepcion.idPersonalEnvia.Nombres|first_name }} {{ recepcion.idPersonalEnvia.ApellidoPaterno }} {{ recepcion.idPersonalEnvia.ApellidoMaterno }}<br>DNI: {{ recepcion.idPersonalEnvia.dni }}<br>{{ recepcion.idPersonalEnvia.idCargo.Descripcion|default:"Personal que entrega" }}</div>
+                    {% else %}
+                        <span class="cargo-label">Personal que entrega/retira</span>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footnote">
+        Documento generado el {{ fecha_actual|date:"d/m/Y H:i" }}.<br>
+        {% if usuario_registro %}
+        Registrado por: {{ usuario_registro.nombre_completo }}{% if usuario_registro.dni %} - DNI: {{ usuario_registro.dni }}{% endif %}{% if usuario_registro.cargo %} - {{ usuario_registro.cargo }}{% endif %} (Recepción)
+        {% elif recepcion.idPersonalReceptor %}
+        Registrado por: {{ recepcion.idPersonalReceptor.nombres_completos }}{% if recepcion.idPersonalReceptor.dni %} - DNI: {{ recepcion.idPersonalReceptor.dni }}{% endif %} (Recepción)
+        {% endif %}
+    </div>
+</body>
+</html>

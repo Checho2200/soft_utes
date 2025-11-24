@@ -29,8 +29,14 @@
       </li>
 
       <li class="nav-item">
+        <a href="{% url 'listar_microredes' %}" class="nav-link">
+          <span class="nav-text">Microredes</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
         <a href="{% url 'listar_establecimientos' %}" class="nav-link">
-          <span class="nav-text">Establecimiento</span>
+          <span class="nav-text">Establecimientos</span>
         </a>
       </li>
 
@@ -43,6 +49,12 @@
       <li class="nav-item">
         <a href="{% url 'listar_subareas' %}" class="nav-link">
           <span class="nav-text">Sub-área</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="{% url 'listar_categorias' %}" class="nav-link">
+          <span class="nav-text">Categorías</span>
         </a>
       </li>
 
@@ -109,6 +121,12 @@
       <li class="nav-item">
         <a href="{% url 'historial_componentes' %}" class="nav-link">
           <span class="nav-text">Historial de Componentes</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a href="{% url 'listar_incidencias' %}" class="nav-link">
+          <span class="nav-text">Incidencias</span>
         </a>
       </li>
     </ul>

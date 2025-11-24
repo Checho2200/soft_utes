@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Orden de Servicio - {{ orden.codigoOrden }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm 1.2cm;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 9.5pt;
+            line-height: 1.35;
+            color: #1a1a1a;
+            background: #fff;
+        }
+
+        /* Header minimalista */
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #2d2d2d;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+        }
+
+        .header-table td {
+            vertical-align: middle;
+            padding: 3px;
+        }
+
+        .logo-cell {
+            width: 25%;
+        }
+
+        .logo-cell img {
+            height: 120px;
+            width: auto;
+            max-width: 100%;
+        }
+
+        .entity-cell {
+            text-align: left;
+            font-size: 8.5pt;
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .entity-cell strong {
+            font-size: 11pt;
+            display: block;
+            margin-bottom: 2px;
+            color: #1a1a1a;
+            font-weight: 700;
+        }
+
+        .meta-cell {
+            width: 26%;
+            text-align: right;
+        }
+
+        .meta-box {
+            border: 2px solid #2d2d2d;
+            padding: 6px 8px;
+            text-align: center;
+            font-size: 8.5pt;
+            background: #f5f5f5;
+        }
+
+        .meta-box strong {
+            display: block;
+            font-size: 12pt;
+            margin-top: 2px;
+            color: #1a1a1a;
+            font-weight: 700;
+        }
+
+        .meta-separator {
+            margin: 4px 0;
+            border: none;
+            border-top: 1px solid #bbb;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            font-size: 7.5pt;
+            font-weight: bold;
+            border-radius: 2px;
+            margin-top: 4px;
+        }
+
+        .status-nuevo { background: #e8e8e8; color: #1a1a1a; border: 1px solid #aaa; }
+        .status-revision { background: #666; color: #fff; border: 1px solid #444; }
+        .status-solucion { background: #2d2d2d; color: #fff; border: 1px solid #1a1a1a; }
+        .status-devuelto { background: #999; color: #fff; border: 1px solid #666; }
+
+        /* Título minimalista */
+        .doc-title {
+            text-align: center;
+            font-size: 13pt;
+            font-weight: 700;
+            margin: 10px 0 12px;
+            text-transform: uppercase;
+            color: #1a1a1a;
+            border-bottom: 2px solid #2d2d2d;
+            padding-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        /* Tablas con diseño minimalista */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            font-size: 9pt;
+        }
+
+        .info-table td {
+            border: 1px solid #ccc;
+            padding: 5px 8px;
+            background: #fff;
+        }
+
+        .info-table .label-cell {
+            background: #e8e8e8;
+            font-weight: 600;
+            width: 20%;
+            color: #1a1a1a;
+            font-size: 8.5pt;
+        }
+
+        .info-table .value-cell {
+            background: #fff;
+            color: #333;
+        }
+
+        /* Sección header gris oscuro */
+        .section-header {
+            background: #2d2d2d;
+            color: #fff;
+            padding: 6px 10px;
+            font-weight: 700;
+            font-size: 10pt;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* Imagen del equipo */
+        .equipment-image {
+            text-align: center;
+            border: 2px solid #ccc;
+            padding: 6px;
+            background: #fafafa;
+            display: inline-block;
+        }
+
+        .equipment-image img {
+            width: 110px;
+            height: 110px;
+            object-fit: contain;
+        }
+
+        .image-incidence-table .image-label,
+        .image-incidence-table .incidence-label {
+            width: 15%;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .image-incidence-table .image-cell {
+            width: 35%;
+            text-align: center;
+        }
+
+        .image-incidence-table .incidence-cell {
+            width: 35%;
+        }
+
+        .equipment-image-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+
+        .incidence-list {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        .incidence-list li {
+            margin-bottom: 3px;
+        }
+
+        /* Tabla técnica con colores para diagnóstico/solución/recomendación */
+        .tech-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 9pt;
+        }
+
+        .tech-table td {
+            border: 1px solid #ccc;
+            padding: 7px 10px;
+            vertical-align: top;
+        }
+
+        .tech-table .tech-label {
+            font-weight: 700;
+            width: 22%;
+            color: #fff;
+            text-transform: uppercase;
+            font-size: 8.5pt;
+        }
+
+        .tech-label-diagnostico {
+            background: #3b82f6;
+        }
+
+        .tech-label-solucion {
+            background: #10b981;
+        }
+
+        .tech-label-recomendacion {
+            background: #f59e0b;
+        }
+
+        .tech-table .tech-content {
+            background: #fff;
+            color: #333;
+        }
+
+        /* Footer minimalista */
+        .footer {
+            text-align: center;
+            font-size: 7.5pt;
+            margin-top: 15px;
+            padding-top: 8px;
+            border-top: 2px solid #2d2d2d;
+            color: #666;
+        }
+
+        .small-text {
+            font-size: 8pt;
+            color: #666;
+        }
+
+        /* Incidencia con estilo neutro */
+        .incident-row {
+            background: #f9f9f9;
+            border-left: 3px solid #666;
+        }
+
+        .incident-row .label-cell {
+            background: #e0e0e0;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <table class="header-table">
+        <tr>
+            <td class="logo-cell">
+                <img src="{{ logo_url }}" alt="Logo Red de Salud">
+            </td>
+            <td class="entity-cell">
+                <strong>RED DE SALUD TRUJILLO</strong>
+                Soporte Tecnológico<br>
+                Calle Las Turquesas 391 Urb. Santa Inés<br>
+                Trujillo, 13011 - La Libertad<br>
+                Tel: (+51) 915154917
+            </td>
+            <td class="meta-cell">
+                <div class="meta-box">
+                    Fecha de Emisión<br>
+                    <strong>{{ orden.fechaCreacion|date:"d/m/Y" }}</strong>
+                    <hr class="meta-separator">
+                    Orden de Servicio<br>
+                    <strong>{{ orden.codigoOrden }}</strong>
+                    {% with estado=detalle.idEstadoDeServicio.nombreEstadoDeServicio|default:'' %}
+                        {% if estado == 'NUE' %}
+                            <div class="status-badge status-nuevo">NUEVO</div>
+                        {% elif estado == 'REV' %}
+                            <div class="status-badge status-revision">REVISIÓN</div>
+                        {% elif estado == 'SOL' %}
+                            <div class="status-badge status-solucion">SOLUCIONADO</div>
+                        {% elif estado == 'DEV' %}
+                            <div class="status-badge status-devuelto">DEVUELTO</div>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="doc-title">Orden de Servicio Técnico</div>
+
+    <!-- INFORMACIÓN DE RECEPCIÓN -->
+    <div class="section-header">Información de Recepción</div>
+    <table class="info-table">
+        <tr>
+            <td class="label-cell">Código Recepción:</td>
+            <td class="value-cell">{{ recepcion.CodigoRecepcion }}</td>
+            <td class="label-cell">Fecha Recepción:</td>
+            <td class="value-cell">{{ recepcion.fechaDeRecepcion|date:"d/m/Y" }}</td>
+        </tr>
+        <tr>
+            <td class="label-cell">Área de procedencia:</td>
+            <td class="value-cell" colspan="3">
+                {% if recepcion.idAreaProcedencia %}
+                    {{ recepcion.idAreaProcedencia.areaNombre }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+        <tr>
+            <td class="label-cell">Personal Entrega:</td>
+            <td class="value-cell" colspan="3">
+                {% if recepcion.idPersonalEnvia %}
+                    {{ recepcion.idPersonalEnvia.nombres_completos }} — DNI: {{ recepcion.idPersonalEnvia.dni }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+        <tr>
+            <td class="label-cell">Jefe de establecimiento:</td>
+            <td class="value-cell">
+                {% if recepcion.idPersonalJefe %}
+                    {{ recepcion.idPersonalJefe.nombres_completos }} — DNI: {{ recepcion.idPersonalJefe.dni }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+            <td class="label-cell">Establecimiento:</td>
+            <td class="value-cell">
+                {% if recepcion.idEstablecimiento %}
+                    {{ recepcion.idEstablecimiento.NombreEstablecimiento }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <!-- DETALLE DEL EQUIPO -->
+    <div class="section-header">
+        Detalle del Equipo y Servicio
+        {% with sticker=detalle.sticker_resuelto %}
+            {% if sticker %} con codigo:  {{ sticker }}{% endif %}
+        {% endwith %}
+    </div>
+    <table class="info-table">
+        <tr>
+            <td class="label-cell">Tipo Equipo:</td>
+            <td class="value-cell">{{ detalle.idEquipoInformatico.tipo|default:"CPU" }}</td>
+            <td class="label-cell">Estado Servicio:</td>
+            <td class="value-cell" style="font-weight: 700; color: #1a1a1a;">
+                {% with estado=detalle.idEstadoDeServicio.nombreEstadoDeServicio|default:'' %}
+                    {% if estado == 'NUE' %}NUEVO
+                    {% elif estado == 'REV' %}EN REVISIÓN
+                    {% elif estado == 'SOL' %}SOLUCIONADO
+                    {% elif estado == 'DEV' %}DEVUELTO
+                    {% else %}{{ detalle.idEstadoDeServicio.nombreEstadoDeServicio|default:"—" }}
+                    {% endif %}
+                {% endwith %}
+            </td>
+        </tr>
+        <tr>
+            <td class="label-cell">Nombre Equipo:</td>
+            <td class="value-cell">{{ detalle.idEquipoInformatico.nombreEquipoInformatico }}</td>
+            <td class="label-cell">Marca / Modelo:</td>
+            <td class="value-cell">
+                {% if detalle.idEquipoInformatico.idModelo %}
+                    {{ detalle.idEquipoInformatico.idModelo.idMarca.nombreMarca }} — {{ detalle.idEquipoInformatico.idModelo.nombreModelo }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
+        <tr>
+            <td class="label-cell">Serie / Patrimonial:</td>
+            <td class="value-cell" colspan="3">
+                {{ detalle.idEquipoInformatico.numeroSerie|default:"—" }} / {{ detalle.idEquipoInformatico.codigoPatrimonial|default:"NINGUNO" }}
+            </td>
+        </tr>
+        {% if detalle.comentarioEstado %}
+        <tr>
+            <td class="label-cell">Comentario de estado:</td>
+            <td class="value-cell" colspan="3">{{ detalle.comentarioEstado }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+            <td class="image-label label-cell">Imagen del equipo</td>
+            <td class="value-cell image-cell">
+                <div class="equipment-image-box">
+                    <div class="equipment-image">
+                        {% with modelo=detalle.idEquipoInformatico.idModelo %}
+                            {% if modelo and modelo.Imagen %}
+                                <img src="{{ modelo.Imagen.url }}" alt="Equipo">
+                            {% else %}
+                                <div style="width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; color: #999;">
+                                    <span class="small-text">Sin imagen</span>
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </td>
+            <td class="incidence-label label-cell">Incidencias reportadas</td>
+            <td class="value-cell incidence-cell">
+                {% if detalle.incidencias_reportadas %}
+                    <ul class="incidence-list">
+                        {% for inc in detalle.incidencias_reportadas %}
+                            <li>{{ inc.descripcion|default:"Sin descripción" }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div style="color: #999; font-size: 9pt;">Sin incidencias registradas.</div>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <!-- ATENCIÓN TÉCNICA -->
+    {% if detalle.diagnostico or detalle.solucion or detalle.recomendacion %}
+    <div class="section-header">Atención Técnica</div>
+    <table class="tech-table">
+        {% if detalle.diagnostico %}
+        <tr>
+            <td class="tech-label tech-label-diagnostico">DIAGNÓSTICO</td>
+            <td class="tech-content">{{ detalle.diagnostico }}</td>
+        </tr>
+        {% endif %}
+        {% if detalle.solucion %}
+        <tr>
+            <td class="tech-label tech-label-solucion">SOLUCIÓN</td>
+            <td class="tech-content">{{ detalle.solucion }}</td>
+        </tr>
+        {% endif %}
+        {% if detalle.recomendacion %}
+        <tr>
+            <td class="tech-label tech-label-recomendacion">RECOMENDACIÓN</td>
+            <td class="tech-content">{{ detalle.recomendacion }}</td>
+        </tr>
+        {% endif %}
+    </table>
+    {% endif %}
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <em>Trujillo, {{ fecha_actual|date:"d \d\e F \d\e\l Y" }}</em><br>
+        Generado: {{ fecha_actual|date:"d/m/Y H:i" }} · Sistema UTES 06
+    </div>
+</body>
+</html>

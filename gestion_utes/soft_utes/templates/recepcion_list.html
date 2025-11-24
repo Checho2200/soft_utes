@@ -1,0 +1,1769 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Recepciones de Equipos{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/order-list.css' %}">
+<link rel="stylesheet" href="{% static 'css/reception-list.css' %}">
+<style>
+/* Botón de WhatsApp */
+.order-table__btn--whatsapp {
+  background-color: #e7f8ef;
+  color: #15803d;
+}
+
+.order-table__btn--whatsapp:hover {
+  background-color: #c7f0d9;
+  color: #166534;
+}
+#abrirPdfBtn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+#linkPdfInput.is-empty {
+  color: #9f1239;
+}
+
+/* Modal de WhatsApp */
+.whatsapp-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+}
+
+.whatsapp-modal.active {
+  display: flex;
+}
+
+.modal__backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.whatsapp-modal__content {
+  position: relative;
+  background: white;
+  border-radius: 16px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease-out;
+}
+
+.whatsapp-modal__header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  color: white;
+}
+
+.whatsapp-modal__title {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.whatsapp-modal__subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  opacity: 0.95;
+}
+
+.whatsapp-modal__close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.whatsapp-modal__close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.whatsapp-modal__body {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.whatsapp-modal__message {
+  margin-bottom: 1.5rem;
+}
+
+.whatsapp-modal__message-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.whatsapp-modal__message-header span {
+  font-weight: 600;
+  color: #111827;
+}
+
+.whatsapp-modal__message-header small {
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.whatsapp-modal__message-input {
+  width: 100%;
+  padding: 0.875rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 120px;
+  transition: border-color 0.2s;
+}
+
+.whatsapp-modal__message-input:focus {
+  outline: none;
+  border-color: #25d366;
+}
+
+.whatsapp-modal__message-actions {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.whatsapp-modal__reset {
+  background: none;
+  border: none;
+  color: #6b7280;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.whatsapp-modal__reset:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.whatsapp-modal__docs {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  background: #ffffff;
+  margin-bottom: 1.5rem;
+}
+
+.whatsapp-modal__docs-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.whatsapp-modal__docs-header small {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.whatsapp-docs__list {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.whatsapp-docs__empty {
+  margin-top: 0.9rem;
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  color: #475569;
+  font-size: 0.95rem;
+}
+
+.whatsapp-docs__empty.active {
+  display: inline-flex;
+}
+
+.whatsapp-doc-option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #d1fae5;
+  border-radius: 12px;
+  background: #f0fdf4;
+}
+
+.whatsapp-doc-option__radio {
+  accent-color: #22c55e;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.whatsapp-doc-option__meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.whatsapp-doc-option__title {
+  font-weight: 600;
+  color: #065f46;
+}
+
+.whatsapp-doc-option__subtitle {
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.whatsapp-doc-option__subtitle small {
+  color: #475569;
+}
+
+.whatsapp-doc-option__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.whatsapp-doc-option__actions button {
+  border: none;
+  background: #15803d;
+  color: #fff;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.2s;
+}
+
+.whatsapp-doc-option__actions button:hover {
+  background: #166534;
+}
+
+.whatsapp-doc-option__actions button.whatsapp-doc-option__copy {
+  background: #10b981;
+}
+
+.whatsapp-doc-option__actions button.whatsapp-doc-option__copy:hover {
+  background: #059669;
+}
+
+.whatsapp-contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.whatsapp-contact {
+  border: 1px solid #d1fae5;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  background: #f0fdf4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.whatsapp-contact__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.whatsapp-contact__label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: #166534;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+
+.whatsapp-contact__name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.whatsapp-contact__number {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-family: 'Courier New', monospace;
+}
+
+.whatsapp-contact__send {
+  background: #25d366;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.whatsapp-contact__send:hover:not(:disabled) {
+  background: #128c7e;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4);
+}
+
+.whatsapp-contact__send:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .whatsapp-modal__content {
+    width: 95%;
+    max-height: 95vh;
+  }
+  
+  .whatsapp-contact {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .whatsapp-contact__send {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .whatsapp-doc-option {
+    flex-wrap: wrap;
+  }
+  
+  .whatsapp-doc-option__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Modal de Confirmación de Eliminación */
+.modal-eliminar {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.modal-eliminar.active {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.modal-eliminar__content {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  max-width: 440px;
+  width: 90%;
+  padding: 2rem;
+  text-align: center;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal-eliminar__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background-color: #fef2f2;
+  border-radius: 50%;
+  margin-bottom: 1.5rem;
+}
+
+.modal-eliminar__icon svg {
+  color: #ef4444;
+}
+
+.modal-eliminar__title {
+  margin: 0 0 1rem 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.modal-eliminar__message {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.modal-eliminar__message strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.modal-eliminar__warning {
+  margin: 0 0 2rem 0;
+  font-size: 0.875rem;
+  color: #ef4444;
+  font-weight: 500;
+}
+
+.modal-eliminar__actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.modal-eliminar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 120px;
+}
+
+.modal-eliminar__btn--cancel {
+  background-color: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+}
+
+.modal-eliminar__btn--cancel:hover {
+  background-color: #e5e7eb;
+  border-color: #d1d5db;
+}
+
+.modal-eliminar__btn--danger {
+  background-color: #ef4444;
+  color: white;
+}
+
+.modal-eliminar__btn--danger:hover {
+  background-color: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.modal-eliminar__btn--danger:active {
+  transform: translateY(0);
+}
+
+.modal-eliminar__btn--danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Toast de Notificación */
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: white;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 10001;
+  min-width: 300px;
+  max-width: 400px;
+  animation: slideInRight 0.3s ease-out;
+}
+
+.toast.active {
+  display: flex;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+}
+
+.toast.success {
+  border-left: 4px solid #10b981;
+}
+
+.toast.error {
+  border-left: 4px solid #ef4444;
+}
+
+.toast.success::before {
+  content: '✓';
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: #10b981;
+  color: white;
+  border-radius: 50%;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.toast.error::before {
+  content: '✕';
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: #ef4444;
+  color: white;
+  border-radius: 50%;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .modal-eliminar__content {
+    width: 95%;
+    padding: 1.5rem;
+  }
+  
+  .modal-eliminar__actions {
+    flex-direction: column;
+  }
+  
+.modal-eliminar__btn {
+  width: 100%;
+}
+
+.toast {
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  min-width: auto;
+}
+}
+
+/* Menú de acciones (kebab) */
+.actions-menu {
+  position: relative;
+}
+.actions-menu__btn {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+}
+.actions-menu__btn:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+.actions-menu__list {
+  position: absolute;
+  top: 110%;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-lg);
+  border-radius: 12px;
+  min-width: 200px;
+  padding: 8px 0;
+  display: none;
+  z-index: 30;
+}
+.actions-menu__list.open {
+  display: block;
+}
+.actions-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: #0f172a;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.actions-menu__item:hover {
+  background: #f8fafc;
+}
+.actions-menu__icon {
+  color: #14532d;
+}
+
+.reception-table__wrapper {
+  position: relative;
+}
+
+.table-export-menu {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e5e7eb;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+}
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="order-list reception-list">
+  {% csrf_token %}
+  <header class="order-list__header">
+    <div class="order-list__title">
+      <h1>Recepciones de equipos</h1>
+      <p>Consulta y gestiona las recepciones registradas en el sistema.</p>
+    </div>
+    <div class="order-list__actions" style="gap:12px; align-items:center;">
+      <a href="{% url 'crear_recepcion' %}" class="order-list__btn order-list__btn--primary">
+        <i class="fas fa-plus"></i>
+        <span>Nueva recepción</span>
+      </a>
+    </div>
+  </header>
+
+  <section class="order-filters reception-list__filters">
+    <div class="order-filters__grid">
+      <div>
+        <label for="mostrar">Mostrar</label>
+        <select id="mostrar">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div>
+        <label for="buscarRecepciones">Buscar</label>
+        <input type="text" id="buscarRecepciones" placeholder="Filtrar por código, establecimiento o personal" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+
+  <section class="order-table reception-table">
+    <div class="reception-table__wrapper">
+      <div class="table-export-menu">
+        <div class="actions-menu" id="menuAccionesRecepciones">
+          <button type="button" class="actions-menu__btn" aria-label="Más opciones" onclick="toggleMenuAcciones(event)">
+            <i class="fas fa-ellipsis-v"></i>
+          </button>
+          <div class="actions-menu__list" id="menuAccionesRecepcionesList">
+            <a href="{% url 'exportar_recepciones_excel' %}" class="actions-menu__item">
+              <i class="fas fa-file-excel actions-menu__icon"></i>
+              <span>Exportar Excel</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <table class="reception-table__table">
+      <thead>
+        <tr>
+          <th>Código Recepción</th>
+          <th>Código Documento</th>
+          <th>Fecha Recepción</th>
+          <th>Establecimiento</th>
+          <th>Jefe que Autoriza</th>
+          <th>Total Incidencias</th>
+          <th class="reception-table__actions-col">
+            <span>Acciones</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for recepcion in recepciones %}
+        <tr>
+          <td class="reception-table__code"><strong>{{ recepcion.CodigoRecepcion|default:"—" }}</strong></td>
+          <td>{{ recepcion.idDocumento.codigoDocumento|default:"—" }}</td>
+          <td>{{ recepcion.fechaDeRecepcion|date:"d/m/Y H:i:s" }}</td>
+          <td>{{ recepcion.idEstablecimiento.NombreEstablecimiento }}</td>
+          <td>
+            {% if recepcion.idPersonalJefe %}
+              {{ recepcion.idPersonalJefe.Nombres }} {{ recepcion.idPersonalJefe.ApellidoPaterno }}
+            {% else %}
+              <span class="reception-table__muted">Sin asignar</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="reception-table__badge">{{ recepcion.detalles.count }} incidencia{{ recepcion.detalles.count|pluralize }}</span>
+          </td>
+          <td>
+            <div class="order-table__actions">
+              <!-- Botón Ver (Ojo) -->
+              <a href="{% url 'detalle_recepcion' recepcion.idRecepcionEquipo %}" class="order-table__btn" aria-label="Ver" title="Ver detalle">
+                <i class="fas fa-eye"></i>
+              </a>
+              <!-- Botón Compartir por WhatsApp -->
+              <button type="button"
+                      class="order-table__btn order-table__btn--whatsapp"
+                      data-codigo="{{ recepcion.CodigoRecepcion|default:''|escape }}"
+                      data-establecimiento="{{ recepcion.idEstablecimiento.NombreEstablecimiento|default:'Sin establecimiento'|escape }}"
+                      data-recepcion="{{ recepcion.CodigoRecepcion|default:'Sin recepción'|escape }}"
+                      data-recepcion-id="{{ recepcion.idRecepcionEquipo }}"
+                      data-personal-establecimiento-nombre="{{ recepcion.idPersonalJefe.nombres_completos|default:'No registrado'|escape }}"
+                      data-personal-establecimiento-phone="{{ recepcion.idPersonalJefe.Telefono|default:''|escape }}"
+                      data-personal-recepcion-nombre="{{ recepcion.idPersonalEnvia.nombres_completos|default:'No registrado'|escape }}"
+                      data-personal-recepcion-phone="{{ recepcion.idPersonalEnvia.Telefono|default:''|escape }}"
+                      data-emergency-label="Contacto de emergencia"
+                      data-emergency-phone="{{ recepcion.WhatsApp|default:''|escape }}"
+                      data-pdf-recepcion="{{ recepcion.url_pdf_recepcion|default_if_none:''|escape }}"
+                      data-pdf-endpoint="{% url 'api_pdf_links_recepcion' recepcion.idRecepcionEquipo %}"
+                      data-detalle-url="{% url 'detalle_recepcion' recepcion.idRecepcionEquipo %}"
+                      data-equipos="{{ recepcion.whatsapp_equipos_json|default:'[]'|escape }}"
+                      onclick="abrirModalWhatsappRecepcion(this)"
+                      title="Compartir por WhatsApp">
+                  <i class="fab fa-whatsapp"></i>
+              </button>
+              <!-- Botón Editar -->
+              <a href="{% url 'editar_recepcion' recepcion.idRecepcionEquipo %}" class="order-table__btn" aria-label="Editar" title="Editar">
+                <i class="fas fa-pen"></i>
+              </a>
+              <!-- Botón Eliminar -->
+              <button type="button" class="order-table__btn order-table__btn--danger" aria-label="Eliminar" title="Eliminar" 
+                onclick="confirmarEliminacion({{ recepcion.idRecepcionEquipo }}, '{{ recepcion.CodigoRecepcion|default:"Sin código"|escapejs }}')">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="reception-empty">
+              <h3>No hay recepciones registradas</h3>
+              <p>Registra la primera recepción para iniciar el control de equipos.</p>
+              <a href="{% url 'crear_recepcion' %}" class="order-list__btn order-list__btn--primary">
+                <i class="fas fa-plus"></i>
+                <span>Crear primera recepción</span>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <footer class="order-pagination reception-list__pagination">
+    <span id="infoRegistros"></span>
+    <div class="order-pagination__controls" id="paginacion"></div>
+  </footer>
+
+  <!-- Modal para compartir por WhatsApp -->
+  <div id="whatsappModal" class="whatsapp-modal">
+    <div class="modal__backdrop" onclick="cerrarModalWhatsapp()"></div>
+    <div class="whatsapp-modal__content">
+        <div class="whatsapp-modal__header">
+            <div>
+                <h3 class="whatsapp-modal__title"><i class="fab fa-whatsapp"></i> Compartir por WhatsApp</h3>
+                <p class="whatsapp-modal__subtitle">
+                    Recepción <strong id="waRecepcionCodigo"></strong>
+                </p>
+            </div>
+            <button type="button" class="whatsapp-modal__close" onclick="cerrarModalWhatsapp()" aria-label="Cerrar modal">×</button>
+        </div>
+        <div class="whatsapp-modal__body">
+            <div class="whatsapp-modal__message">
+                <div class="whatsapp-modal__message-header">
+                    <span>Mensaje sugerido</span>
+                    <small>Puedes personalizarlo antes de enviarlo</small>
+                </div>
+                <textarea id="waMensajeTextarea" class="whatsapp-modal__message-input" rows="10" spellcheck="false"></textarea>
+                <div class="whatsapp-modal__message-actions">
+                    <button type="button" class="whatsapp-modal__reset" onclick="restablecerMensajeWhatsapp()">
+                        <i class="fas fa-sync-alt"></i>
+                        Restablecer sugerencia
+                    </button>
+                </div>
+            </div>
+            <div class="whatsapp-modal__docs">
+                <div class="whatsapp-modal__docs-header">
+                    <span>Documentos disponibles</span>
+                    <small>Selecciona hasta 2 enlaces para compartirlos</small>
+                </div>
+                <div id="waDocsList" class="whatsapp-docs__list"></div>
+                <div id="waDocsEmpty" class="whatsapp-docs__empty">
+                    <i class="fas fa-info-circle"></i>
+                    <span>No hay PDFs registrados para esta recepción.</span>
+                </div>
+            </div>
+            <div class="whatsapp-contacts">
+                <div class="whatsapp-contact" data-contact="establecimiento">
+                    <div class="whatsapp-contact__info">
+                        <span class="whatsapp-contact__label">Jefe que autoriza (Establecimiento)</span>
+                        <span class="whatsapp-contact__name" id="waNombreEstablecimiento">-</span>
+                        <span class="whatsapp-contact__number" id="waNumeroEstablecimiento">Sin número registrado</span>
+                    </div>
+                    <button type="button" class="whatsapp-contact__send" data-target="establecimiento" onclick="enviarMensajeWhatsapp(this.dataset.target)">
+                        <i class="fab fa-whatsapp"></i>
+                        Enviar mensaje
+                    </button>
+                </div>
+                <div class="whatsapp-contact" data-contact="recepcion">
+                    <div class="whatsapp-contact__info">
+                        <span class="whatsapp-contact__label">Personal que envía</span>
+                        <span class="whatsapp-contact__name" id="waNombreRecepcion">-</span>
+                        <span class="whatsapp-contact__number" id="waNumeroRecepcion">Sin número registrado</span>
+                    </div>
+                    <button type="button" class="whatsapp-contact__send" data-target="recepcion" onclick="enviarMensajeWhatsapp(this.dataset.target)">
+                        <i class="fab fa-whatsapp"></i>
+                        Enviar mensaje
+                    </button>
+                </div>
+                <div class="whatsapp-contact" data-contact="emergencia">
+                    <div class="whatsapp-contact__info">
+                        <span class="whatsapp-contact__label" id="waLabelEmergencia">Número de emergencia</span>
+                        <span class="whatsapp-contact__name" id="waNombreEmergencia">-</span>
+                        <span class="whatsapp-contact__number" id="waNumeroEmergencia">Sin número registrado</span>
+                    </div>
+                    <button type="button" class="whatsapp-contact__send" data-target="emergencia" onclick="enviarMensajeWhatsapp(this.dataset.target)">
+                        <i class="fab fa-whatsapp"></i>
+                        Enviar mensaje
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmación de Eliminación -->
+<div id="modalEliminar" class="modal-eliminar">
+  <div class="modal-eliminar__content">
+    <div class="modal-eliminar__icon">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+    <h2 class="modal-eliminar__title">¿Eliminar recepción?</h2>
+    <p class="modal-eliminar__message">
+      Está a punto de eliminar la recepción <strong id="codigoEliminar"></strong>.
+    </p>
+    <p class="modal-eliminar__warning">
+      Esta acción no se puede deshacer.
+    </p>
+    <div class="modal-eliminar__actions">
+      <button type="button" class="modal-eliminar__btn modal-eliminar__btn--cancel" onclick="cerrarModalEliminar()">
+        Cancelar
+      </button>
+      <button type="button" class="modal-eliminar__btn modal-eliminar__btn--danger" id="btnConfirmarEliminar">
+        Sí, eliminar
+      </button>
+    </div>
+  </div>
+</div>
+
+  <!-- Toast de Notificación -->
+  <div id="toast" class="toast"></div>
+</div>
+
+{% endblock content %}{% block extra_js %}
+<script src="{% static 'js/listview.js' %}"></script>
+<script src="{% static 'js/recepcion_list.js' %}"></script>
+<script>
+function toggleMenuAcciones(event) {
+  event.stopPropagation();
+  const menu = document.getElementById('menuAccionesRecepcionesList');
+  if (!menu) return;
+  menu.classList.toggle('open');
+}
+
+document.addEventListener('click', function(e) {
+  const menu = document.getElementById('menuAccionesRecepcionesList');
+  const wrapper = document.getElementById('menuAccionesRecepciones');
+  if (menu && wrapper && !wrapper.contains(e.target)) {
+    menu.classList.remove('open');
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Elementos del DOM
+  const tablaRecepciones = document.querySelector(".reception-table__table tbody");
+  if (!tablaRecepciones) {
+    return;
+  }
+  const buscar = document.getElementById("buscarRecepciones");
+  const filtroEstado = null; // estado filter removed
+  const mostrar = document.getElementById("mostrar");
+  const paginacion = document.getElementById("paginacion");
+  const infoRegistros = document.getElementById("infoRegistros");
+
+  // Variables para la paginación
+  let todasLasFilas = Array.from(tablaRecepciones.querySelectorAll("tr"));
+  let filasFiltradas = [...todasLasFilas];
+  let paginaActual = 1;
+  let filasPorPagina = parseInt(mostrar.value);
+
+  function mostrarPagina(pagina) {
+    const inicio = (pagina - 1) * filasPorPagina;
+    const fin = inicio + filasPorPagina;
+    todasLasFilas.forEach(fila => fila.style.display = 'none');
+    const filasAMostrar = filasFiltradas.slice(inicio, fin);
+    filasAMostrar.forEach(fila => fila.style.display = '');
+    actualizarInfo(pagina);
+    actualizarPaginacion(pagina);
+  }
+
+  function actualizarInfo(pagina) {
+    const total = filasFiltradas.length;
+    const inicio = total === 0 ? 0 : (pagina - 1) * filasPorPagina + 1;
+    const fin = Math.min(inicio + filasPorPagina - 1, total);
+
+    if (total === 0) {
+      infoRegistros.textContent = "No se encontraron resultados.";
+    } else if (total <= filasPorPagina) {
+      infoRegistros.textContent = `Mostrando ${total} de ${total} registros`;
+    } else {
+      infoRegistros.textContent = `Mostrando ${inicio} a ${fin} de ${total} registros`;
+    }
+  }
+
+  function actualizarPaginacion(pagina) {
+    const totalPaginas = Math.ceil(filasFiltradas.length / filasPorPagina);
+    paginacion.innerHTML = '';
+
+    if (pagina > 1) {
+      const prevBtn = document.createElement('button');
+      prevBtn.textContent = 'Anterior';
+      prevBtn.onclick = () => {
+        paginaActual--;
+        mostrarPagina(paginaActual);
+      };
+      paginacion.appendChild(prevBtn);
+    }
+
+    const maxBotones = 5;
+    let inicioPagina = Math.max(1, pagina - Math.floor(maxBotones / 2));
+    let finPagina = Math.min(totalPaginas, inicioPagina + maxBotones - 1);
+
+    if (finPagina - inicioPagina + 1 < maxBotones) {
+      inicioPagina = Math.max(1, finPagina - maxBotones + 1);
+    }
+
+    for (let i = inicioPagina; i <= finPagina; i++) {
+      const btn = document.createElement('button');
+      btn.textContent = i;
+      if (i === pagina) {
+        btn.classList.add('active');
+        btn.disabled = true;
+      }
+      btn.onclick = () => {
+        paginaActual = i;
+        mostrarPagina(paginaActual);
+      };
+      paginacion.appendChild(btn);
+    }
+
+    if (pagina < totalPaginas) {
+      const nextBtn = document.createElement('button');
+      nextBtn.textContent = 'Siguiente';
+      nextBtn.onclick = () => {
+        paginaActual++;
+        mostrarPagina(paginaActual);
+      };
+      paginacion.appendChild(nextBtn);
+    }
+  }
+
+  function aplicarFiltros() {
+    const textoBusqueda = buscar.value.trim().toLowerCase();
+    filasFiltradas = todasLasFilas.filter(fila => {
+      const textoFila = fila.textContent.toLowerCase();
+      return textoBusqueda === '' || textoFila.includes(textoBusqueda);
+    });
+    paginaActual = 1;
+    mostrarPagina(paginaActual);
+  }
+
+  let timeoutBusqueda;
+  buscar.addEventListener('input', () => {
+    clearTimeout(timeoutBusqueda);
+    timeoutBusqueda = setTimeout(aplicarFiltros, 300);
+  });
+
+  // estado filter removed
+
+  mostrar.addEventListener('change', () => {
+    filasPorPagina = parseInt(mostrar.value);
+    paginaActual = 1;
+    mostrarPagina(paginaActual);
+  });
+
+  function inicializarTabla() {
+    todasLasFilas = Array.from(tablaRecepciones.querySelectorAll("tr"));
+    filasFiltradas = [...todasLasFilas];
+    aplicarFiltros();
+  }
+
+  inicializarTabla();
+});
+
+// Funciones para los botones de acción
+
+function darDeBaja(id) {
+  if (confirm('¿Estás seguro de dar de baja esta recepción?')) {
+    // Aquí iría la lógica AJAX para dar de baja
+    alert('Funcionalidad de dar de baja en desarrollo');
+  }
+}
+
+function reactivar(id) {
+  if (confirm('¿Deseas reactivar esta recepción?')) {
+    // Aquí iría la lógica AJAX para reactivar
+    alert('Funcionalidad de reactivar en desarrollo');
+  }
+}
+
+function cerrarModal() {
+  document.getElementById('modalDetalle').style.display = 'none';
+}
+
+// Cerrar modal al hacer clic fuera
+const modalDetalle = document.getElementById('modalDetalle');
+if (modalDetalle) {
+  modalDetalle.addEventListener('click', function(e) {
+    if (e.target === this) {
+      cerrarModal();
+    }
+  });
+}
+
+// Sistema de eliminación con modal
+let recepcionAEliminar = null;
+
+function confirmarEliminacion(idRecepcion, codigoRecepcion) {
+  recepcionAEliminar = idRecepcion;
+  document.getElementById('codigoEliminar').textContent = codigoRecepcion;
+  const modal = document.getElementById('modalEliminar');
+  modal.classList.add('active');
+  
+  // Prevenir scroll del body
+  document.body.style.overflow = 'hidden';
+}
+
+function cerrarModalEliminar() {
+  const modal = document.getElementById('modalEliminar');
+  modal.classList.remove('active');
+  recepcionAEliminar = null;
+  
+  // Restaurar scroll del body
+  document.body.style.overflow = '';
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('modalEliminar').addEventListener('click', function(e) {
+  if (e.target === this) {
+    cerrarModalEliminar();
+  }
+});
+
+// Confirmar eliminación
+document.getElementById('btnConfirmarEliminar').addEventListener('click', async function() {
+  if (!recepcionAEliminar) return;
+  
+  const btn = this;
+  const originalContent = btn.innerHTML;
+  
+  // Deshabilitar botón y mostrar loading
+  btn.disabled = true;
+  btn.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;">
+      <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+      <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+    </svg>
+    Eliminando...
+  `;
+  
+  try {
+    // Obtener CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                      document.querySelector('input[name="csrfmiddlewaretoken"]')?.value ||
+                      getCookie('csrftoken');
+    
+    const response = await fetch(`/recepciones/eliminar/${recepcionAEliminar}/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      credentials: 'same-origin'
+    });
+    
+    if (response.ok || response.redirected) {
+      // Cerrar modal
+      cerrarModalEliminar();
+      
+      // Mostrar toast de éxito
+      mostrarToast('Recepción eliminada correctamente', 'success');
+      
+      // Recargar la página después de 1 segundo
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } else {
+      throw new Error('Error al eliminar la recepción');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    cerrarModalEliminar();
+    mostrarToast('Error al eliminar la recepción', 'error');
+    btn.disabled = false;
+    btn.innerHTML = originalContent;
+  }
+});
+
+// Función para mostrar toast
+function mostrarToast(mensaje, tipo = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = mensaje;
+  toast.className = `toast ${tipo} active`;
+  
+  setTimeout(() => {
+    toast.style.animation = 'slideOutRight 0.3s ease-out';
+    setTimeout(() => {
+      toast.classList.remove('active');
+      toast.style.animation = '';
+    }, 300);
+  }, 3000);
+}
+
+// Función para obtener cookie CSRF
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+// Cerrar modal con tecla Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    cerrarModalEliminar();
+  }
+});
+
+// Helpers para PDFs de recepción
+function appendCacheParam(url, marca = Date.now()) {
+  if (!url) return '';
+  return url.includes('?') ? `${url}&_=${marca}` : `${url}?_=${marca}`;
+}
+
+function mapDocsByUrls(documentos, urls) {
+  if (!Array.isArray(urls) || !urls.length) return [];
+  const catalogo = Array.isArray(documentos) ? documentos : [];
+  return urls.map((url) => catalogo.find((doc) => doc.url === url)).filter(Boolean);
+}
+
+function getSelectedDocs() {
+  return mapDocsByUrls(whatsappModalState.documentos, whatsappModalState.selectedUrls);
+}
+
+function actualizarMensajePorSeleccion() {
+  if (whatsappModalState.mensajeEditado) return;
+  const info = whatsappModalState.info || {};
+  const docs = getSelectedDocs();
+  const mensaje = construirMensajeWhatsappRecepcion(info, docs);
+  actualizarTextareaWhatsapp(mensaje, false);
+}
+
+function actualizarSeleccionDocumento(url, shouldSelect) {
+  if (!url) return true;
+  const current = new Set(whatsappModalState.selectedUrls || []);
+  if (shouldSelect && !current.has(url)) {
+    if (current.size >= MAX_WHATSAPP_DOCS) {
+      mostrarToast(`Solo puedes adjuntar hasta ${MAX_WHATSAPP_DOCS} documentos.`, 'warning');
+      return false;
+    }
+    current.add(url);
+  } else if (!shouldSelect && current.has(url)) {
+    current.delete(url);
+  }
+  whatsappModalState.selectedUrls = Array.from(current);
+  actualizarMensajePorSeleccion();
+  return true;
+}
+
+async function obtenerDocumentosRecepcion(endpoint, opciones = {}) {
+  const { mostrarError = false } = opciones;
+  if (!endpoint) return [];
+  const marca = Date.now();
+  try {
+    const response = await fetch(`${endpoint}?_=${marca}`, {
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const payload = await response.json();
+    const documentos = Array.isArray(payload?.documentos) ? payload.documentos : [];
+    return documentos.map((doc) => ({
+      ...doc,
+      url: doc.url ? appendCacheParam(doc.url, marca) : '',
+    }));
+  } catch (error) {
+    console.error('Error obteniendo link de recepción', error);
+    if (mostrarError) {
+      mostrarToast('No se pudo consultar Cloudinary. Se usa el enlace guardado.', 'error');
+    }
+    return [];
+  }
+}
+
+async function mostrarLinkPDF(button) {
+  const dataset = button?.dataset || {};
+  const codigo = dataset.codigo || '';
+  const tipo = dataset.tipo || 'Nota de Recepción';
+  const endpoint = dataset.pdfEndpoint || '';
+  const fallbackUrl = dataset.url || '';
+  const modal = document.getElementById('linkPdfModal');
+  const inputLink = document.getElementById('linkPdfInput');
+  const btnAbrir = document.getElementById('abrirPdfBtn');
+  const btnCopiar = document.getElementById('copiarPdfBtn');
+  const emptyLabel = document.getElementById('pdfLinkEmpty');
+
+  if (!modal || !inputLink || !btnAbrir || !btnCopiar) {
+    return;
+  }
+
+  document.getElementById('pdfCodigo').textContent = codigo || 'N/A';
+  document.getElementById('pdfTitulo').textContent = tipo;
+
+  let documentos = [];
+  if (endpoint) {
+    documentos = await obtenerDocumentosRecepcion(endpoint, { mostrarError: true });
+  }
+  if (!documentos.length && fallbackUrl) {
+    documentos.push({
+      tipo,
+      url: appendCacheParam(fallbackUrl),
+    });
+  }
+
+  const documento = documentos[0] || null;
+  const url = documento?.url || '';
+
+  if (url) {
+    inputLink.value = url;
+    inputLink.classList.remove('is-empty');
+    btnAbrir.href = url;
+    btnAbrir.classList.remove('is-disabled');
+    btnAbrir.setAttribute('aria-disabled', 'false');
+    btnCopiar.disabled = false;
+    if (emptyLabel) emptyLabel.style.display = 'none';
+  } else {
+    inputLink.value = 'Sin PDF disponible';
+    inputLink.classList.add('is-empty');
+    btnAbrir.href = '#';
+    btnAbrir.classList.add('is-disabled');
+    btnAbrir.setAttribute('aria-disabled', 'true');
+    btnCopiar.disabled = true;
+    if (emptyLabel) emptyLabel.style.display = 'block';
+  }
+
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function cerrarModalLink() {
+  const modal = document.getElementById('linkPdfModal');
+  if (modal) {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+}
+
+// ============ FUNCIONES PARA MODAL DE WHATSAPP ============
+let whatsappModalState = {
+    mensaje: '',
+    numeros: {},
+    documentos: [],
+    selectedUrls: [],
+    mensajeEditado: false,
+    info: {},
+};
+const MAX_WHATSAPP_DOCS = 2;
+
+const whatsappContactMapping = {
+    establecimiento: { name: 'waNombreEstablecimiento', number: 'waNumeroEstablecimiento' },
+    recepcion: { name: 'waNombreRecepcion', number: 'waNumeroRecepcion' },
+    emergencia: { name: 'waNombreEmergencia', number: 'waNumeroEmergencia' },
+};
+
+function obtenerTextareaWhatsapp() {
+    return document.getElementById('waMensajeTextarea');
+}
+
+function ajustarAlturaMensaje(textarea) {
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    const maxHeight = 420;
+    const newHeight = Math.min(textarea.scrollHeight + 4, maxHeight);
+    textarea.style.height = `${newHeight}px`;
+}
+
+async function abrirModalWhatsappRecepcion(button) {
+    if (!button) return;
+    
+    const dataset = button.dataset || {};
+    const data = {
+        codigo: dataset.codigo || '',
+        recepcion: dataset.recepcion || '',
+        establecimiento: dataset.establecimiento || '',
+        detalleUrl: dataset.detalleUrl || '',
+        recepcionId: dataset.recepcionId || '',
+        equipos: []
+    };
+    if (dataset.equipos) {
+        try {
+            data.equipos = JSON.parse(dataset.equipos);
+        } catch (e) {
+            console.warn('No se pudo parsear la lista de equipos para WhatsApp:', e);
+            data.equipos = [];
+        }
+    }
+    const endpoint = dataset.pdfEndpoint || '';
+    
+    // Construir documentos disponibles
+    let documentos = [];
+    
+    if (endpoint) {
+        documentos = await obtenerDocumentosRecepcion(endpoint, { mostrarError: true });
+    }
+    // Agregar PDF de recepción si existe
+    if (!documentos.length && dataset.pdfRecepcion) {
+        documentos.push({
+            tipo: 'Nota de Recepción',
+            equipo: 'Documento oficial',
+            serie: 'N/A',
+            estado: 'ACTIVO',
+            url: appendCacheParam(dataset.pdfRecepcion),
+            kind: 'recepcion',
+        });
+    }
+    
+    // Si no hay documentos, agregar la URL de detalle como opción
+    if (!documentos.length && data.detalleUrl) {
+        documentos.push({
+            tipo: 'Detalle en sistema',
+            equipo: 'Vista interna',
+            serie: 'N/A',
+            estado: 'N/A',
+            url: data.detalleUrl,
+            kind: 'detalle',
+        });
+    }
+    
+    const defaultSelected = documentos.slice(0, MAX_WHATSAPP_DOCS).map(doc => doc.url).filter(Boolean);
+    const docsParaMensaje = mapDocsByUrls(documentos, defaultSelected);
+    const mensaje = construirMensajeWhatsappRecepcion(data, docsParaMensaje);
+    
+    whatsappModalState = {
+        mensaje,
+        numeros: {},
+        documentos,
+        selectedUrls: defaultSelected,
+        mensajeEditado: false,
+        info: data,
+    };
+    
+    actualizarTextareaWhatsapp(mensaje, false);
+    renderWhatsappDocumentos(documentos, defaultSelected);
+    
+    const codigoEl = document.getElementById('waRecepcionCodigo');
+    if (codigoEl) {
+        codigoEl.textContent = data.codigo || 'N/A';
+    }
+    
+    const emergenciaLabel = dataset.emergencyLabel || 'Número de emergencia';
+    const emergenciaLabelEl = document.getElementById('waLabelEmergencia');
+    if (emergenciaLabelEl) {
+        emergenciaLabelEl.textContent = emergenciaLabel;
+    }
+    
+    setWhatsappContact('establecimiento', dataset.personalEstablecimientoNombre, dataset.personalEstablecimientoPhone);
+    setWhatsappContact('recepcion', dataset.personalRecepcionNombre, dataset.personalRecepcionPhone);
+    setWhatsappContact('emergencia', emergenciaLabel, dataset.emergencyPhone);
+    
+    const modal = document.getElementById('whatsappModal');
+    if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function construirMensajeWhatsappRecepcion(data, documentosSeleccionados = []) {
+    const lineas = [];
+    if (data.codigo) {
+        lineas.push(`Hola, compartimos la recepción ${data.codigo}.`);
+    } else {
+        lineas.push('Hola, compartimos una recepción de equipos.');
+    }
+    
+    if (data.establecimiento) {
+        lineas.push(`Establecimiento: ${data.establecimiento}.`);
+    }
+
+    if (Array.isArray(data.equipos) && data.equipos.length) {
+        lineas.push('');
+        lineas.push('Equipos ingresados:');
+        data.equipos.forEach(eq => {
+            const partes = [`• ${eq.nombre || 'Equipo'}`];
+            if (eq.sticker) {
+                partes.push(`ID: ${eq.sticker}`);
+            }
+            lineas.push(partes.join(' - '));
+        });
+    }
+
+    const docs = Array.isArray(documentosSeleccionados)
+        ? documentosSeleccionados.filter(doc => doc && doc.url)
+        : [];
+
+    if (docs.length) {
+        lineas.push('');
+        lineas.push('Documentos seleccionados:');
+        const destacados = docs.slice(0, MAX_WHATSAPP_DOCS);
+        destacados.forEach((doc, index) => {
+            const meta = [];
+            if (doc.equipo && doc.equipo !== 'Documento oficial') {
+                meta.push(`Equipo: ${doc.equipo}`);
+            }
+            if (doc.estado && doc.estado !== 'N/A') {
+                meta.push(`Estado: ${doc.estado}`);
+            }
+            lineas.push(`${index + 1}. ${doc.tipo || 'Documento'}${meta.length ? ' (' + meta.join(' | ') + ')' : ''}`);
+            lineas.push(doc.url);
+        });
+        if (docs.length > destacados.length) {
+            lineas.push(`Se incluyen ${docs.length} enlaces en total.`);
+        }
+    } else if (data.detalleUrl) {
+        lineas.push('');
+        lineas.push(`Consulta el detalle completo aquí: ${data.detalleUrl}`);
+    }
+    
+    lineas.push('');
+    lineas.push('Quedamos atentos.');
+    lineas.push('Sistema UTES');
+    
+    return lineas.join('\n');
+}
+
+function actualizarTextareaWhatsapp(texto, marcarEditado = false) {
+    const textarea = obtenerTextareaWhatsapp();
+    if (textarea) {
+        textarea.value = texto || '';
+        ajustarAlturaMensaje(textarea);
+    }
+    whatsappModalState.mensaje = texto || '';
+    if (!marcarEditado) {
+        whatsappModalState.mensajeEditado = false;
+    }
+}
+
+function renderWhatsappDocumentos(documentos, seleccionados = []) {
+    const lista = document.getElementById('waDocsList');
+    const vacio = document.getElementById('waDocsEmpty');
+    
+    whatsappModalState.documentos = documentos || [];
+    
+    if (!lista) return;
+    
+    lista.innerHTML = '';
+    lista.style.display = documentos && documentos.length ? 'flex' : 'none';
+    
+    if (!documentos || !documentos.length) {
+        if (vacio) {
+            vacio.classList.add('active');
+        }
+        return;
+    }
+    
+    if (vacio) {
+        vacio.classList.remove('active');
+    }
+    
+    documentos.forEach((doc) => {
+        if (!doc.url) return;
+        
+        const option = document.createElement('label');
+        option.className = 'whatsapp-doc-option';
+        
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = 'waDocSelect';
+        checkbox.value = doc.url;
+        checkbox.className = 'whatsapp-doc-option__radio';
+        checkbox.checked = Array.isArray(seleccionados) ? seleccionados.includes(doc.url) : false;
+        checkbox.addEventListener('change', () => {
+            const ok = actualizarSeleccionDocumento(doc.url, checkbox.checked);
+            if (!ok) {
+                checkbox.checked = false;
+            }
+        });
+        
+        const meta = document.createElement('div');
+        meta.className = 'whatsapp-doc-option__meta';
+        
+        const titulo = document.createElement('div');
+        titulo.className = 'whatsapp-doc-option__title';
+        titulo.textContent = doc.tipo || 'Documento';
+        
+        const subtitulo = document.createElement('div');
+        subtitulo.className = 'whatsapp-doc-option__subtitle';
+        const detalles = [];
+        if (doc.equipo) detalles.push(doc.equipo);
+        if (doc.serie && doc.serie !== 'N/A') detalles.push(`Serie: ${doc.serie}`);
+        if (doc.estado && doc.estado !== 'N/A') detalles.push(`Estado: ${doc.estado}`);
+        subtitulo.textContent = detalles.join(' · ');
+        
+        const acciones = document.createElement('div');
+        acciones.className = 'whatsapp-doc-option__actions';
+        
+        const btnAbrir = document.createElement('button');
+        btnAbrir.type = 'button';
+        btnAbrir.textContent = 'Abrir';
+        btnAbrir.addEventListener('click', () => abrirDocumentoWhatsapp(doc.url));
+        
+        const btnCopiar = document.createElement('button');
+        btnCopiar.type = 'button';
+        btnCopiar.className = 'whatsapp-doc-option__copy';
+        btnCopiar.textContent = 'Copiar';
+        btnCopiar.addEventListener('click', () => copiarDocumentoWhatsapp(doc.url, btnCopiar));
+        
+        acciones.appendChild(btnAbrir);
+        acciones.appendChild(btnCopiar);
+        
+        meta.appendChild(titulo);
+        meta.appendChild(subtitulo);
+        
+        option.appendChild(checkbox);
+        option.appendChild(meta);
+        option.appendChild(acciones);
+        
+        lista.appendChild(option);
+    });
+}
+
+function abrirDocumentoWhatsapp(url) {
+    if (url) {
+        window.open(url, '_blank');
+    }
+}
+
+function copiarDocumentoWhatsapp(url, btn) {
+    if (!url) return;
+    
+    navigator.clipboard.writeText(url).then(() => {
+        const originalText = btn.textContent;
+        btn.textContent = '✓ Copiado';
+        btn.style.background = '#059669';
+        
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '';
+        }, 2000);
+    }).catch(() => {
+        alert('Error al copiar el enlace');
+    });
+}
+
+function setWhatsappContact(tipo, nombre, numero) {
+    const mapping = whatsappContactMapping[tipo];
+    if (!mapping) return;
+    
+    const nombreEl = document.getElementById(mapping.name);
+    if (nombreEl) {
+        nombreEl.textContent = nombre && nombre.trim() ? nombre.trim() : 'No registrado';
+    }
+    
+    const numeroEl = document.getElementById(mapping.number);
+    const numeroLimpio = sanitizarNumero(numero);
+    if (numeroEl) {
+        numeroEl.textContent = numero && numero.trim() ? numero.trim() : 'Sin número registrado';
+    }
+    
+    const btn = document.querySelector(`.whatsapp-contact__send[data-target="${tipo}"]`);
+    if (btn) {
+        btn.disabled = !numeroLimpio;
+    }
+    
+    whatsappModalState.numeros[tipo] = numeroLimpio || '';
+}
+
+function sanitizarNumero(numero) {
+    if (!numero) return '';
+    return numero.replace(/[^\d]/g, '');
+}
+
+function cerrarModalWhatsapp() {
+    const modal = document.getElementById('whatsappModal');
+    if (modal && modal.classList.contains('active')) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+}
+
+function obtenerMensajeWhatsapp() {
+    const textarea = obtenerTextareaWhatsapp();
+    return textarea ? textarea.value : (whatsappModalState?.mensaje || '');
+}
+
+function restablecerMensajeWhatsapp() {
+    const info = whatsappModalState.info || {};
+    const docs = getSelectedDocs();
+    const mensaje = construirMensajeWhatsappRecepcion(info, docs);
+    actualizarTextareaWhatsapp(mensaje, false);
+}
+
+function enviarMensajeWhatsapp(tipo) {
+    const numero = whatsappModalState?.numeros?.[tipo];
+    if (!numero) {
+        alert('No hay número de teléfono registrado para este contacto');
+        return;
+    }
+    
+    const mensaje = obtenerMensajeWhatsapp();
+    if (!mensaje || !mensaje.trim()) {
+        alert('El mensaje está vacío');
+        return;
+    }
+    
+    const mensajeCodificado = encodeURIComponent(mensaje);
+    const url = `https://wa.me/${numero}?text=${mensajeCodificado}`;
+    window.open(url, '_blank');
+    
+    cerrarModalWhatsapp();
+}
+
+// Event listener para textarea de WhatsApp
+document.addEventListener('DOMContentLoaded', function() {
+    const mensajeTextarea = document.getElementById('waMensajeTextarea');
+    
+    if (mensajeTextarea) {
+        ajustarAlturaMensaje(mensajeTextarea);
+        mensajeTextarea.addEventListener('input', function() {
+            whatsappModalState.mensaje = this.value;
+            whatsappModalState.mensajeEditado = true;
+            ajustarAlturaMensaje(this);
+        });
+    }
+});
+</script>
+{% endblock extra_js %}

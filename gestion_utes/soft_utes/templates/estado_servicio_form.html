@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Crear Estado de Servicio - UTES 07{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/status-form.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="status-form-page">
+    <header class="status-form-page__header">
+        <div>
+            <h1>Nuevo estado de servicio</h1>
+            <p>Activa solo los estados permitidos por el flujo oficial.</p>
+        </div>
+        <a href="{% url 'listar_estados_servicio' %}" class="status-form-page__back">
+            <i class="fas fa-arrow-left"></i>
+            Volver al listado
+        </a>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            {% if 'estado' in message.tags %}
+                <div class="status-form-alert {% if 'error' in message.tags %}status-form-alert--error{% else %}status-form-alert--success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <section class="status-form-card">
+        <form method="post" class="status-form">
+            {% csrf_token %}
+            <div class="status-form__field">
+                <label for="nombreEstadoDeServicio">Nombre del estado *</label>
+                <input type="text" id="nombreEstadoDeServicio" name="nombreEstadoDeServicio" maxlength="100" placeholder="Ej. En diagnóstico" required>
+                <small>Este será el nombre visible en las órdenes. Debe ser único.</small>
+            </div>
+
+            <div class="status-form__field">
+                <label for="colorHex">Color identificador *</label>
+                <div class="status-form__color">
+                    <input type="color" id="colorHex" name="colorHex" value="{{ color_default|default:'#2563eb' }}">
+                    <input type="text" id="colorHexText" value="{{ color_default|default:'#2563eb' }}" maxlength="7" placeholder="#2563eb" pattern="^#[0-9A-Fa-f]{6}$">
+                </div>
+                <small>Este color se usa para la etiqueta visual del estado.</small>
+            </div>
+
+            <div class="status-form__actions">
+                <a href="{% url 'listar_estados_servicio' %}" class="status-form__button status-form__button--ghost">
+                    Cancelar
+                </a>
+                <button type="submit" class="status-form__button status-form__button--primary">
+                    Guardar estado
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const colorPicker = document.getElementById('colorHex');
+    const colorText = document.getElementById('colorHexText');
+    if (!colorPicker || !colorText) return;
+
+    colorPicker.addEventListener('input', () => {
+      colorText.value = colorPicker.value.toUpperCase();
+    });
+
+    colorText.addEventListener('input', () => {
+      const value = colorText.value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+        colorPicker.value = value;
+      }
+    });
+  });
+</script>
+{% endblock %}

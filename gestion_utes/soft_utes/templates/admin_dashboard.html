@@ -6,108 +6,130 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'estilos_dashboard.css' %}">
 <style>
-  /* Estilos adicionales para los nuevos elementos */
+  /* Controles compactos para tablas */
   .table-controls {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 15px;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
   }
-  
+
   .search-box {
     position: relative;
-    flex-grow: 1;
+    flex: 1;
   }
-  
+
   .search-box input {
     width: 100%;
-    padding: 8px 15px 8px 35px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    padding: 8px 14px 8px 34px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
     font-size: 14px;
+    background: #f8fafc;
   }
-  
+
   .search-box i {
     position: absolute;
-    left: 10px;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    color: #888;
-  }
-  
-  .filter-controls select {
-    padding: 8px 15px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    background-color: white;
+    color: #94a3b8;
     font-size: 14px;
   }
-  
+
+  .filter-controls select {
+    min-width: 160px;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+  }
+
   .pagination-container {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
   }
-  
+
   .pagination-info {
     font-size: 14px;
-    color: #666;
+    color: #475569;
   }
-  
+
   .pagination-links {
-    display: flex;
-    gap: 5px;
+    display: inline-flex;
+    gap: 6px;
   }
-  
-  .pagination-link, .current-page {
-    padding: 5px 10px;
-    border: 1px solid #ddd;
-    border-radius: 3px;
-    text-decoration: none;
-    color: #333;
-    font-size: 14px;
-  }
-  
-  .pagination-link:hover {
-    background-color: #f0f0f0;
-  }
-  
+
+  .pagination-link,
   .current-page {
-    background-color: #007bff;
-    color: white;
-    border-color: #007bff;
+    padding: 6px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1f2937;
+    text-decoration: none;
+    background: #f8fafc;
+  }
+
+  .pagination-link:hover {
+    background: #e2e8f0;
+  }
+
+  .current-page {
+    background: #2563eb;
+    border-color: #1d4ed8;
+    color: #fff;
+  }
+
+  .estado-activo,
+  .estado-inactivo,
+  .estado-asignado {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 
   .estado-activo {
-    background-color: #d4edda;
-    color: #155724;
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-weight: 500;
-    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
   }
-  
+
   .estado-inactivo {
-    background-color: #f8d7da;
-    color: #721c24;
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-weight: 500;
-    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
   }
-  
-.estado-asignado {
-  background-color: #e2e3e5;  
-  color: #495057;           
-  padding: 3px 8px;
-  border-radius: 12px;
-  font-weight: 500;
-  display: inline-block;
-}
 
+  .estado-asignado {
+    background: #e2e8f0;
+    color: #475569;
+  }
 
+  @media (max-width: 768px) {
+    .table-controls {
+      flex-direction: column;
+      align-items: stretch;
+    }
 
+    .filter-controls select {
+      width: 100%;
+    }
+
+    .pagination-container {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
 </style>
 {% endblock %}
 
@@ -152,7 +174,10 @@
         <img src="{% static 'icons/asignaciones.png' %}" alt="Icono Asignaciones" class="card-icon">
       </div>
     </div>
+
+
   </div>
+
 
   <!-- Tabla Equipos -->
   <div class="tabla-responsive" id="equipos-table-container" style="display: block;">
@@ -211,7 +236,7 @@
           </tr>
         {% empty %}
         <tr>
-          <td colspan="6" style="text-align:center; font-style: italic; color: #888;">
+          <td colspan="8" style="text-align: center; font-style: italic; color: #888;">
             No hay equipos registrados.
           </td>
         </tr>
@@ -298,7 +323,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" style="text-align:center; font-style: italic; color: #888;">
+          <td colspan="8" style="text-align: center; font-style: italic; color: #888;">
             No hay componentes registrados.
           </td>
         </tr>
@@ -365,7 +390,7 @@
         {% for asig in asignaciones_page %}
         <tr>
           <td>{{ asig.idEquipoInformatico.idTipoEquipo.nombre }}</td>
-          <th>{{ asig.idEquipoInformatico.idModelo.idMarca.nombreMarca }}</th>
+          <td>{{ asig.idEquipoInformatico.idModelo.idMarca.nombreMarca }}</td>
           <td>{{ asig.idEquipoInformatico.idModelo.nombreModelo }}</td>
           <td>{{ asig.idEquipoInformatico.numeroSerie }}</td>
           <td>{{ asig.idEquipoInformatico.nombreEquipoInformatico }}</td>
@@ -378,7 +403,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" style="text-align:center; font-style: italic; color: #888;">
+          <td colspan="9" style="text-align: center; font-style: italic; color: #888;">
             No hay asignaciones registradas.
           </td>
         </tr>
@@ -410,6 +435,8 @@
       </div>
     </div>
   </div>
+</div>
+
 </div>
 
 <!-- Script de visualización -->
@@ -445,15 +472,23 @@
   function filterTable(tableId, filterValue) {
     const table = document.getElementById(tableId);
     const rows = table.querySelectorAll('tbody tr');
-    
+    const filtro = (filterValue || '').toUpperCase();
+
     rows.forEach(row => {
-      if (filterValue === 'all') {
+      if (filtro === 'ALL' || filtro === '') {
         row.style.display = '';
-      } else {
-        // Buscar la columna de estado (asumimos que es la penúltima columna)
-        const estado = row.cells[row.cells.length - 2].textContent.trim();
-        row.style.display = estado === filterValue ? '' : 'none';
+        return;
       }
+
+      const badge = row.querySelector('.estado-activo, .estado-inactivo, .estado-asignado');
+
+      if (!badge) {
+        row.style.display = '';
+        return;
+      }
+
+      const estado = badge.textContent.trim().toUpperCase();
+      row.style.display = estado === filtro ? '' : 'none';
     });
   }
 
@@ -463,8 +498,8 @@
     const filas = componentesTable.querySelectorAll("tbody tr");
 
     filas.forEach((fila) => {
-      const celdaEquipo = fila.cells[3];
-      const celdaNombrePC = fila.cells[4];
+      const celdaEquipo = fila.cells[4];
+      const celdaNombrePC = fila.cells[5];
 
       if (celdaEquipo && celdaEquipo.textContent.trim() === "") {
         celdaEquipo.textContent = "SIN ASIGNAR";

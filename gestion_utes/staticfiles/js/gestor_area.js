@@ -6,12 +6,15 @@ document.addEventListener("DOMContentLoaded", function () {
   const inputId = document.getElementById("idArea");
   const inputNombre = document.getElementById("nombre");
   const selectEstablecimiento = document.getElementById("establecimiento");
-  const originalAction = formElement.getAttribute("action");
+
+  if (!btnMostrar || !formContainer || !formElement) {
+    console.error("Error: Elementos clave no encontrados.");
+    return;
+  }
 
   btnMostrar.addEventListener("click", () => {
     formContainer.style.display = "block";
     btnMostrar.style.display = "none";
-    formElement.action = originalAction;
     formElement.reset();
     inputId.value = '';
   });
@@ -19,24 +22,11 @@ document.addEventListener("DOMContentLoaded", function () {
   btnCancelar.addEventListener("click", () => {
     formContainer.style.display = "none";
     btnMostrar.style.display = "inline-block";
-    formElement.action = originalAction;
-    inputId.value = '';
     formElement.reset();
+    inputId.value = '';
   });
 
-  // Asegúrate de tener botones con clase .btn-editar si usas esta parte
-  document.querySelectorAll(".btn-editar").forEach(btn => {
-    btn.addEventListener("click", () => {
-      inputId.value = btn.dataset.id;
-      inputNombre.value = btn.dataset.nombre;
-      selectEstablecimiento.value = btn.dataset.establecimiento;
-      formElement.action = `/areas/editar/${btn.dataset.id}/`;
-      formContainer.style.display = "block";
-      btnMostrar.style.display = "none";
-    });
-  });
-
-  // FILTRO Y PAGINACIÓN
+  // Filtro y paginación
   const tabla = document.getElementById("tablaAreas");
   const buscar = document.getElementById("buscarAreas");
   const filtroEstado = document.getElementById("filtroEstado");
@@ -118,5 +108,5 @@ document.addEventListener("DOMContentLoaded", function () {
     mostrarPagina(paginaActual);
   });
 
-  aplicarFiltros();  // Ejecutar al cargar
+  aplicarFiltros();
 });

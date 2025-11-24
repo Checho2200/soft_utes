@@ -6,12 +6,13 @@ document.addEventListener('DOMContentLoaded', () => {
     topbarToggler.addEventListener('click', () => {
       topbarMenu.classList.toggle('active');
     });
-  }
 
-  // Opcional: cerrar el menú al hacer clic fuera
-  document.addEventListener('click', (e) => {
-    if (!topbarMenu.contains(e.target) && !topbarToggler.contains(e.target)) {
-      topbarMenu.classList.remove('active');
-    }
-  });
+    // Cerrar el menú al hacer clic fuera
+    document.addEventListener('click', (e) => {
+      const clickFuera = !topbarMenu.contains(e.target) && !topbarToggler.contains(e.target);
+      if (clickFuera) {
+        topbarMenu.classList.remove('active');
+      }
+    });
+  }
 });

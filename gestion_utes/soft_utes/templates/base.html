@@ -8,6 +8,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'estilos.css' %}">  
+  <link rel="stylesheet" href="{% static 'topb.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -25,7 +27,52 @@
     </main>
   </div>
 
-  <script src="{% static 'js/gestor_layout.js' %}"></script>
+  <script src="{% static 'js/topbar.js' %}"></script>
+  <script>
+    (function(){
+      const flashes = [
+        {% for message in messages %}
+          { level: "{{ message.tags|default:'info'|escapejs }}", text: "{{ message|escapejs }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ];
+      const createToast = (msg) => {
+        if (!msg || !msg.text) return;
+        let container = document.querySelector('.global-toast-container');
+        if (!container) {
+          container = document.createElement('div');
+          container.className = 'global-toast-container';
+          document.body.appendChild(container);
+        }
+        const toast = document.createElement('div');
+        const level = (msg.level || 'info').toLowerCase();
+        let tone = 'info';
+        if (level.includes('success')) tone = 'success';
+        else if (level.includes('error')) tone = 'error';
+        else if (level.includes('warning')) tone = 'warning';
+        toast.className = `global-toast global-toast--${tone}`;
+        toast.innerHTML = `
+          <span class="global-toast__text">${msg.text}</span>
+          <button type="button" class="global-toast__close" aria-label="Cerrar">×</button>
+        `;
+        toast.querySelector('.global-toast__close').addEventListener('click', () => {
+          toast.classList.add('is-hiding');
+          setTimeout(() => toast.remove(), 200);
+        });
+        container.appendChild(toast);
+        setTimeout(() => {
+          if (toast.isConnected) {
+            toast.classList.add('is-hiding');
+            setTimeout(() => toast.remove(), 200);
+          }
+        }, 5000);
+      };
+      if (Array.isArray(flashes) && flashes.length) {
+        window.addEventListener('DOMContentLoaded', () => {
+          flashes.forEach(createToast);
+        });
+      }
+    })();
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

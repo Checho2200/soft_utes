@@ -52,13 +52,6 @@
         <label for="nombre">Nombre:</label>
         <input type="text" id="nombre" name="nombre" required>
 
-        <label for="establecimiento">Establecimiento:</label>
-        <select id="establecimiento" name="establecimiento" required>
-          {% for est in establecimientos %}
-            <option value="{{ est.idEstablecimiento }}">{{ est.NombreEstablecimiento }}</option>
-          {% endfor %}
-        </select>
-
         <button type="submit" class="btn-guardar">Guardar</button>
         <button type="button" class="btn-cancelar" id="btnCancelarFormulario">Cancelar</button>
       </div>
@@ -95,7 +88,6 @@
         <thead>
           <tr>
             <th>Área</th>
-            <th>Establecimiento</th>
             <th>Estado</th>
             <th>Operaciones</th>
           </tr>
@@ -104,7 +96,6 @@
           {% for area in areas %}
           <tr>
             <td>{{ area.areaNombre }}</td>
-            <td>{{ area.idEstablecimiento.NombreEstablecimiento }}</td>
             <td><span class="estado {{ area.estado|lower }}">{{ area.estado }}</span></td>
             <td>
               {% if area.estado == "ACTIVO" %}
@@ -135,7 +126,6 @@ document.addEventListener("DOMContentLoaded", function () {
   const formElement = document.getElementById("areaForm");
   const inputId = document.getElementById("idArea");
   const inputNombre = document.getElementById("nombre");
-  const selectEstablecimiento = document.getElementById("establecimiento");
 
   if (!btnMostrar || !formContainer || !formElement) {
     console.error("Error: Elementos clave no encontrados.");

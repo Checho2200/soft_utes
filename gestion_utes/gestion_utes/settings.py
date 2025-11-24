@@ -21,12 +21,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-dz2(mv^98-z9%8uglqe!taxzrd#x@rq0ny1$($*znrqxlfpt)u'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dz2(mv^98-z9%8uglqe!taxzrd#x@rq0ny1$($*znrqxlfpt)u')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+# Añade todos los hosts necesarios para ngrok y acceso público
+ALLOWED_HOSTS = [host for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host]
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
@@ -35,20 +36,25 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 INSTALLED_APPS = [
     'soft_utes',
+    'whitenoise.runserver_nostatic',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'mssql',
+    
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'soft_utes.middleware.LoginRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -77,14 +83,28 @@ WSGI_APPLICATION = 'gestion_utes.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+DB_NAME = os.getenv('DB_NAME', 'BdInventarioUtes')
+DB_USER = os.getenv('DB_USER', '')
+DB_PASSWORD = os.getenv('DB_PASSWORD', '')
+DB_HOST = os.getenv('DB_HOST', 'Sergio')
+DB_PORT = os.getenv('DB_PORT', '')
+DB_DRIVER = os.getenv('DB_DRIVER', 'ODBC Driver 17 for SQL Server')
+DB_TRUSTED_CONNECTION = os.getenv('DB_TRUSTED_CONNECTION', 'yes')
+DB_TRUST_SERVER_CERT = os.getenv('DB_TRUST_SERVER_CERT', 'yes')
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'utesdb',
-        'USER': 'postgres',
-        "PASSWORD": '12345' ,
-        "HOST": 'localhost',
-        "PORT": '5432',
+    "default": {
+        "ENGINE": "mssql",
+        "NAME": "db_ac1447_bdinventarioutes",
+        "USER": "db_ac1447_bdinventarioutes_admin",
+        "PASSWORD": "Qsefthh123#",
+        "HOST": "SQL5112.site4now.net",
+        "PORT": "1433",
+        "OPTIONS": {
+            "driver": "ODBC Driver 17 for SQL Server",
+            "extra_params": "Encrypt=yes;TrustServerCertificate=yes;",
+        },
     }
 }
 
@@ -111,9 +131,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Lima'
 
 USE_I18N = True
 
@@ -125,12 +145,48 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'static'),
-]
+# App-level static directories (like soft_utes/static) are discovered automatically.
+# Define STATICFILES_DIRS only if you have a project-level 'static' folder you want to include.
+STATICFILES_DIRS = []
 
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard_admin'
+LOGIN_EXEMPT_URLS = [
+    '',
+    'login/',
+    'restablecer-contrasena/',
+    'orden-publica/',
+]
+LOGIN_EXEMPT_URLNAMES = [
+    'login',
+    'restablecer_contrasena',
+    'orden_servicio_publica',
+]
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'notificaciones.utes0001@gmail.com')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'xxenvxcsuetswwla')
+
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ==================== CONFIGURACIÓN DE CLOUDINARY ====================
+# Servicio de almacenamiento en la nube para PDFs públicos
+# Dashboard: https://cloudinary.com/console
+# Plan GRATIS: 25 GB/mes sin tarjeta de crédito
+
+CLOUDINARY_CLOUD_NAME = os.getenv('CLOUDINARY_CLOUD_NAME', 'utes-sistema-2025')
+CLOUDINARY_API_KEY = os.getenv('CLOUDINARY_API_KEY', '344687936323641')
+CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET', 'QKLZPgXA_tvKd-0QUewZy7UY600')

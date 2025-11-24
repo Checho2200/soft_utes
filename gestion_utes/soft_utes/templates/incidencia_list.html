@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Incidencias{% endblock title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/module-manager.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<div class="container module-shell">
+  <div class="module-shell__header">
+    <div class="module-shell__title">
+      <h1>Incidencias</h1>
+      <p>Administra la librería de incidencias que alimenta las recepciones.</p>
+    </div>
+    <div class="module-shell__actions">
+      <button id="btnNuevaIncidencia" type="button" class="module-button module-button--primary">
+        <i class="fas fa-plus"></i>
+        Nueva incidencia
+      </button>
+    </div>
+  </div>
+
+  <div id="formIncidencia" class="module-card module-form is-hidden">
+    <div class="module-card__head">
+      <h2>Registrar incidencia</h2>
+      <span class="module-inline-info">
+        <i class="fas fa-tools"></i>
+        Selecciona la categoría y describe la incidencia reportada.</span>
+    </div>
+    <form id="formularioIncidencia" method="post" action="{% url 'listar_incidencias' %}">
+      {% csrf_token %}
+      <input type="hidden" id="idIncidencia" name="idIncidencia">
+
+      <div class="module-form-grid">
+        <div class="module-form">
+          <label for="idCategoria">Categoría *</label>
+          <select id="idCategoria" name="idCategoria" class="module-select" required>
+            <option value="">-- Selecciona categoría --</option>
+            {% for categoria in categorias %}
+              <option value="{{ categoria.idCategoria }}">{{ categoria.nombreCategoria }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="module-form">
+          <label for="idTipoEquipo">Tipo de equipo (opcional)</label>
+          <select id="idTipoEquipo" name="idTipoEquipo" class="module-select">
+            <option value="">Todos los tipos</option>
+          {% for tipo in tipos_equipo %}
+            <option value="{{ tipo.idTipoEquipo }}">{{ tipo.nombre }}</option>
+          {% endfor %}
+          </select>
+          <small>Si lo dejas vacío, se asignará automáticamente cuando corresponda.</small>
+        </div>
+        <div class="module-form">
+          <label for="descripcionIncidencia">Descripción de la incidencia *</label>
+          <input type="text" id="descripcionIncidencia" name="descripcionIncidencia" class="module-input" required placeholder="Ej: No enciende, pantalla azul, etc.">
+        </div>
+      </div>
+
+      <div class="module-form__actions">
+        <button type="submit" class="module-button module-button--primary">
+          <i class="fas fa-save"></i>
+          Guardar
+        </button>
+        <button type="button" id="btnCancelar" class="module-button module-button--ghost">
+          <i class="fas fa-times"></i>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="module-card">
+    <div class="module-card__head module-card__head--stacked">
+      <div>
+        <h2>Incidencias registradas</h2>
+      </div>
+    </div>
+    <form class="module-filter-panel module-filter-panel--compact" method="get" data-auto-filter="true">
+      <div class="module-filter-grid module-filter-grid--two">
+        <div class="module-filter-field module-filter-field--wide">
+          <label for="buscarIncidencia">Buscar</label>
+          <input
+            type="search"
+            id="buscarIncidencia"
+            name="buscar"
+            class="module-input"
+            placeholder="Descripción, palabra clave..."
+            value="{{ filtros.buscar }}"
+            autocomplete="off"
+            data-auto-search>
+        </div>
+        <div class="module-filter-field module-filter-field--compact">
+          <label for="perPage">Registros</label>
+          <select id="perPage" name="per_page" class="module-select module-select--compact" onchange="this.form.submit()">
+            <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+            <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+            <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+            <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+          </select>
+        </div>
+      </div>
+    </form>
+    {% if filtros.buscar %}
+    <div class="module-filter-summary">
+      <span class="module-chip module-chip--soft">
+        <i class="fas fa-search"></i>
+        Búsqueda: “{{ filtros.buscar }}”
+      </span>
+    </div>
+    {% endif %}
+
+    <div class="module-table-wrapper module-table-scroll">
+      <table class="module-table equipos-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Categoría</th>
+            <th>Tipo de equipo</th>
+            <th>Descripción</th>
+            <th>Estado</th>
+            <th>Operaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if page_obj and page_obj.object_list %}
+          {% for incidencia in page_obj %}
+          <tr data-categoria="{{ incidencia.idCategoria.idCategoria }}">
+            <td>#{{ incidencia.idIncidencia }}</td>
+            <td>
+              <span class="table-chip table-chip--clamped" data-chip-truncate title="{{ incidencia.idCategoria.nombreCategoria }}">{{ incidencia.idCategoria.nombreCategoria }}</span>
+            </td>
+            <td>
+              {% if incidencia.idTipoEquipo %}
+              <span class="table-chip table-chip--neutral table-chip--clamped" data-chip-truncate title="{{ incidencia.idTipoEquipo.nombre }}">{{ incidencia.idTipoEquipo.nombre }}</span>
+              {% else %}
+              <span class="text-muted">Todos</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="module-table__text">
+                <strong>{{ incidencia.descripcionIncidencia }}</strong>
+                {% if incidencia.recepciones_count %}
+                <small class="module-table__meta">{{ incidencia.recepciones_count }} uso{{ incidencia.recepciones_count|pluralize }}</small>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              {% with estado=incidencia.estado|default:"ACTIVO" %}
+              <span class="estado {{ estado|slugify }}">{{ estado|upper }}</span>
+              {% endwith %}
+            </td>
+            <td>
+              <div class="module-actions module-actions--icons">
+                <button type="button"
+                        class="module-action-button module-action-button--muted editar-btn"
+                        data-id="{{ incidencia.idIncidencia }}"
+                        data-descripcion="{{ incidencia.descripcionIncidencia }}"
+                        data-categoria="{{ incidencia.idCategoria.idCategoria }}"
+                        data-tipo-equipo="{{ incidencia.idTipoEquipo.idTipoEquipo|default:'' }}"
+                        title="Editar incidencia">
+                  <i class="fas fa-pen"></i>
+                  <span class="sr-only">Editar</span>
+                </button>
+                <form method="post"
+                      action="{% url 'eliminar_incidencia' incidencia.idIncidencia %}"
+                      onsubmit="return confirm('¿Eliminar esta incidencia definitivamente?');">
+                  {% csrf_token %}
+                  <button type="submit" class="module-action-button module-action-button--danger" title="Eliminar incidencia">
+                    <i class="fas fa-trash"></i>
+                    <span class="sr-only">Eliminar</span>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="module-empty">
+                <i class="fas fa-folder-open fa-lg"></i>
+                <h3>No hay incidencias registradas</h3>
+                <p>Crea incidencias para estandarizar los diagnósticos de recepción.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr>
+            <td colspan="6">
+              <div class="module-empty">
+                <i class="fas fa-folder-open fa-lg"></i>
+                <h3>No hay incidencias registradas</h3>
+                <p>Crea incidencias para estandarizar los diagnósticos de recepción.</p>
+              </div>
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if paginator %}
+    <div class="module-pagination">
+      <p>
+        {% if paginator.count %}
+          Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ paginator.count }} registros
+        {% else %}
+          No se encontraron resultados.
+        {% endif %}
+      </p>
+      <div class="module-pagination__controls">
+        {% if page_obj.has_previous %}
+          <a href="?page=1{% if query_string %}&{{ query_string }}{% endif %}">&laquo;</a>
+          <a href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Anterior</a>
+        {% endif %}
+        <span class="module-chip table-chip--neutral">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Siguiente</a>
+          <a href="?page={{ paginator.num_pages }}{% if query_string %}&{{ query_string }}{% endif %}">&raquo;</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script src="{% static 'js/incidencia.js' %}"></script>
+{% endblock extra_js %}
