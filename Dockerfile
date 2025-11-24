@@ -21,7 +21,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copia el código
 COPY . .
 
-# Static files
+# Static files (el manage.py está dentro de gestion_utes)
+WORKDIR /app/gestion_utes
 RUN python manage.py collectstatic --noinput
 
 # Comando de arranque
