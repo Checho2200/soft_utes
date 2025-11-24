@@ -19,6 +19,7 @@ from django.http import JsonResponse
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
+from django.templatetags.static import static
 from collections import defaultdict
 from datetime import datetime
 import logging
@@ -92,7 +93,8 @@ def generar_nota_recepcion_pdf(request, id_recepcion):
             equipos_agrupados[detalle.idEquipoInformatico].append(detalle)
 
         equipos_dict = dict(equipos_agrupados)
-        logo_url = request.build_absolute_uri(f"{settings.MEDIA_URL.rstrip('/')}/logo/LogoRedSalud.jpeg")
+        # Logo empaquetado en static para evitar depender de MEDIA en producción
+        logo_url = request.build_absolute_uri(static('img/LogoRedSalud.jpeg'))
 
         contexto = {
             'recepcion': recepcion,
